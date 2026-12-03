@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.RolePermissionMapper">
+
+    <insert  id="insert" parameterType="com.construction.dao.model.RolePermission">
+        INSERT INTO ROLE_PERMISSIONS (
+            ROLE_ID,
+            PERMISSION_ID,
+            CREATED_AT,
+            CREATED_BY
+        )
+        VALUES (
+            #{rolePermission.roleId},
+            #{rolePermission.permissionId},
+            CURRENT_TIMESTAMP,
+            #{rolePermission.createdBy}
+        )
+        ON CONFLICT (ROLE_ID, PERMISSION_ID) DO NOTHING
+    </insert>
+
+    <delete  id="deleteByModuleIdAndRoleId" parameterType="long">
+        DELETE FROM ROLE_PERMISSIONS
+        WHERE ROLE_ID = #{roleId}
+            AND PERMISSION_ID IN (
+                SELECT ID
+                FROM PERMISSIONS
+                WHERE MODULE_ID = #{moduleId}
+            )
+    </delete>
+
+    <delete  id="deleteByModuleIdAndActionCode">
+        DELETE FROM ROLE_PERMISSIONS
+        WHERE ROLE_ID = #{roleId}
+            AND PERMISSION_ID IN (
+                SELECT ID
+                FROM PERMISSIONS
+                WHERE MODULE_ID = #{moduleId}
+                    AND ACTION_CODE = #{actionCode}
+            )
+    </delete>
+</mapper>

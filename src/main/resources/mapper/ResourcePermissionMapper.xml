@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.ResourcePermissionMapper">
+
+    <!-- ========== Result Map cho RESOURCE ========== -->
+    <resultMap id="ResourceResultMap" type="com.construction.dao.model.Resource">
+        <id property="id" column="ID"/>
+        <result property="code" column="CODE"/>
+        <result property="nameVi" column="NAME_VI"/>
+        <result property="nameEn" column="NAME_EN"/>
+        <result property="nameLa" column="NAME_LA"/>
+        <result property="urlPath" column="URL_PATH"/>
+        <result property="description" column="DESCRIPTION"/>
+        <result property="parentId" column="PARENT_ID"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="createdDate" column="CREATED_DATE"/>
+        <result property="updatedBy" column="UPDATED_BY"/>
+        <result property="updatedDate" column="UPDATED_DATE"/>
+        <!-- Lazy load permissions -->
+        <collection property="permissions"
+                    column="ID"
+                    javaType="java.util.List"
+                    ofType="com.construction.dao.model.ResourcePermission"
+                    select="getPermissionsByResourceId"
+                    fetchType="lazy"/>
+    </resultMap>
+
+    <!-- ========== Result Map cho RESOURCE_PERMISSION ========== -->
+    <resultMap id="ResourcePermissionResultMap" type="com.construction.dao.model.ResourcePermission">
+        <id property="id" column="ID"/>
+        <result property="resourceId" column="RESOURCE_ID"/>
+        <result property="permissionKey" column="PERMISSION_KEY"/>
+        <result property="description" column="DESCRIPTION"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="createdDate" column="CREATED_DATE"/>
+        <result property="updatedBy" column="UPDATED_BY"/>
+        <result property="updatedDate" column="UPDATED_DATE"/>
+    </resultMap>
+
+    <!-- ================= SELECT RESOURCE ================= -->
+    <select  id="getAllResources" resultMap="ResourceResultMap">
+        SELECT
+        ID,
+        CODE,
+        NAME_VI,
+        NAME_EN,
+        NAME_LA,
+        URL_PATH,
+        DESCRIPTION,
+        PARENT_ID,
+        TYPE,
+        STATUS,
+        CREATED_BY,
+        CREATED_DATE,
+        UPDATED_BY,
+        UPDATED_DATE
+        FROM RESOURCE
+        <where>
+            <if test="filter != null and filter.trim() != ''">
+                (LOWER(CODE) LIKE CONCAT('%', LOWER(#{filter}), '%')
+                OR LOWER(NAME_VI) LIKE CONCAT('%', LOWER(#{filter}), '%')
+                OR LOWER(NAME_EN) LIKE CONCAT('%', LOWER(#{filter}), '%')
+                OR LOWER(NAME_LA) LIKE CONCAT('%', LOWER(#{filter}), '%'))
+            </if>
+            <if test="type != null and type.trim() != ''">
+                AND TYPE = #{type}
+            </if>
+            <if test="status != null and status.trim() != ''">
+                AND STATUS = #{status}
+            </if>
+            <if test="code != null and code.trim() != ''">
+                AND CODE = #{code}
+            </if>
+            <if test="parentId != null">
+                AND PARENT_ID = #{parentId}
+            </if>
+        </where>
+    </select>
+
+
+    <select  id="getResourceById" parameterType="long" resultMap="ResourceResultMap">
+        SELECT * FROM RESOURCE WHERE ID = #{id}
+    </select>
+
+    <!-- ================= INSERT RESOURCE ================= -->
+    <insert  id="insertResource" parameterType="com.construction.dao.model.Resource"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO RESOURCE (
+        CODE,
+        NAME_VI,
+        NAME_EN,
+        NAME_LA,
+        URL_PATH,
+        DESCRIPTION,
+        PARENT_ID,
+        CREATED_BY,
+        CREATED_DATE
+        ) VALUES (
+        #{code},
+        #{nameVi},
+        #{nameEn},
+        #{nameLa},
+        #{urlPath},
+        #{description},
+        #{parentId},
+        #{createdBy},
+        CURRENT_TIMESTAMP
+        )
+    </insert>
+
+    <!-- ================= UPDATE RESOURCE ================= -->
+    <update  id="updateResource" parameterType="com.construction.dao.model.Resource">
+        UPDATE RESOURCE
+        <set>
+            <if test="code != null">CODE = #{code},</if>
+            <if test="nameVi != null">NAME_VI = #{nameVi},</if>
+            <if test="nameEn != null">NAME_EN = #{nameEn},</if>
+            <if test="nameLa != null">NAME_LA = #{nameLa},</if>
+            <if test="urlPath != null">URL_PATH = #{urlPath},</if>
+            <if test="description != null">DESCRIPTION = #{description},</if>
+            <if test="parentId != null">PARENT_ID = #{parentId},</if>
+            UPDATED_BY = #{updatedBy},
+            UPDATED_DATE = CURRENT_TIMESTAMP
+        </set>
+        WHERE ID = #{id}
+    </update>
+
+    <!-- ================= DELETE RESOURCE ================= -->
+    <delete  id="deleteResource" parameterType="long">
+        DELETE FROM RESOURCE WHERE ID = #{id}
+    </delete>
+
+    <!-- ================= RESOURCE_PERMISSION CRUD ================= -->
+    <select  id="getPermissionsByResourceId" parameterType="long" resultMap="ResourcePermissionResultMap">
+        SELECT *
+        FROM RESOURCE_PERMISSION
+        WHERE RESOURCE_ID = #{resourceId}
+        AND STATUS = 'ACTV'
+    </select>
+
+    <insert  id="insertResourcePermission"
+            parameterType="com.construction.dao.model.ResourcePermission"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO RESOURCE_PERMISSION (
+        RESOURCE_ID,
+        PERMISSION_KEY,
+        DESCRIPTION,
+        CREATED_BY,
+        CREATED_DATE
+        ) VALUES (
+        #{resourceId},
+        #{permissionKey},
+        #{description},
+        #{createdBy},
+        CURRENT_TIMESTAMP
+        )
+    </insert>
+
+    <update  id="updateResourcePermission"
+            parameterType="com.construction.dao.model.ResourcePermission">
+        UPDATE RESOURCE_PERMISSION
+        <set>
+            <if test="permissionKey != null">PERMISSION_KEY = #{permissionKey},</if>
+            <if test="description != null">DESCRIPTION = #{description},</if>
+            UPDATED_BY = #{updatedBy},
+            UPDATED_DATE = CURRENT_TIMESTAMP
+        </set>
+        WHERE ID = #{id}
+    </update>
+
+    <delete  id="deleteResourcePermission" parameterType="long">
+        DELETE FROM RESOURCE_PERMISSION WHERE ID = #{id}
+    </delete>
+    <select  id="findPermissionsWithResourceByUsername"
+            resultType="com.construction.info.ResourcePermissionInfo"
+            parameterType="java.lang.String">
+        SELECT
+        rp.permission_key AS permissionKey,
+        r.id AS resourceId,
+        r.code AS resourceCode
+        FROM resource_permission rp
+        JOIN resources r ON r.id = rp.resource_id
+        JOIN role_resource_permission rrp ON rp.id = rrp.resource_permission_id
+        JOIN roles ro ON ro.id = rrp.role_id
+        JOIN user_role ur ON ro.id = ur.role_id
+        JOIN users_ u ON u.user_id = ur.user_id
+        WHERE u.user_name = #{username}
+        AND rp.status = 'ACTV'
+        AND ro.status = 'ACTV'
+        AND r.status = 'ACTV'
+    </select>
+
+    <select  id="findPermissionsWithResourceByUserId"
+            resultType="com.construction.info.ResourcePermissionInfo">
+        SELECT rp.permission_key AS permissionKey,
+        r.id AS resourceId,
+        r.code AS resourceCode
+        FROM resource_permission rp
+        JOIN resources r ON r.id = rp.resource_id
+        JOIN role_resource_permission rrp ON rp.id = rrp.resource_permission_id
+        JOIN roles ro ON ro.id = rrp.role_id
+        JOIN user_role ur ON ro.id = ur.role_id
+        JOIN users_ u ON u.user_id = ur.user_id
+        WHERE ro.id = #{roleId, jdbcType=VARCHAR}
+        AND rp.status = 'ACTV'
+        AND ro.status = 'ACTV'
+        AND r.status = 'ACTV'
+        AND u.status != 'DLTD'
+    </select>
+
+</mapper>

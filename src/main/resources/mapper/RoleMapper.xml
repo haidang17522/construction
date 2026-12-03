@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.RoleMapper">
+
+	<resultMap id="RoleResultMap" type="com.construction.dao.model.Role">
+		<id property="id" column="ID"/>
+		<result property="code" column="CODE"/>
+		<result property="name" column="NAME"/>
+		<result property="description" column="DESCRIPTION"/>
+		<result property="status" column="STATUS"/>
+		<result property="createdBy" column="CREATED_BY"/>
+		<result property="createdAt" column="CREATED_AT"/>
+		<result property="updatedBy" column="UPDATED_BY"/>
+		<result property="updatedAt" column="UPDATED_AT"/>
+	</resultMap>
+
+	<sql id="RoleColumns">
+		r.ID,
+                r.CODE,
+                r.NAME,
+                r.DESCRIPTION,
+                r.STATUS,
+                r.CREATED_BY,
+                r.CREATED_AT,
+                r.UPDATED_BY,
+                r.UPDATED_AT
+	</sql>
+
+	<select id="findByUserId" resultType="com.construction.dao.model.Role" parameterType="long">
+		SELECT r.id, r.CODE, r.NAME, r.DESCRIPTION, r.STATUS, ur.STATUS AS RELATION_STATUS
+		FROM ROLES r JOIN USER_ROLES ur ON ur.ROLE_ID = r.ID
+		WHERE ur.USER_ID = #{userId} and ur.STATUS !='DLTD'
+	</select>
+
+    <insert id="insertRole"
+            parameterType="com.construction.dao.model.Role">
+        <selectKey keyProperty="id" resultType="long" order="BEFORE">
+            SELECT nextval('ROLES_SEQ')
+        </selectKey>
+        INSERT INTO ROLES
+            (ID, CODE, NAME, DESCRIPTION, STATUS, CREATED_AT, CREATED_BY)
+        VALUES(#{id}, UPPER(#{code}), #{name}, #{description}, #{status}, CURRENT_TIMESTAMP, #{createdBy})
+    </insert>
+
+    <select id="findDynamicRoles"
+            parameterType="java.util.HashMap"
+            resultType="com.construction.dao.model.Role">
+        SELECT *
+        FROM ROLES r
+        <where>
+            <if test="status != null">
+                AND r.STATUS = #{status}
+            </if>
+            <if test="code != null">
+                AND r.CODE = #{code}
+            </if>
+            <if test="codeIn != null">
+                AND r.CODE IN
+                <foreach item="code" collection="codeIn" open="(" separator="," close=")">
+                    #{code}
+                </foreach>
+            </if>
+            <if test="name != null">
+                <bind name="nameUpper" value="'%' + name.toUpperCase() + '%'" />
+                AND UPPER(FN_UNACCENT(r.NAME)) LIKE FN_UNACCENT(#{nameUpper})
+            </if>
+            <if test="keyword != null and keyword != ''">
+                <bind name="pattern" value="'%' + keyword.toUpperCase() + '%'" />
+                AND (
+                    UPPER(FN_UNACCENT(r.CODE)) LIKE FN_UNACCENT(#{pattern}) OR UPPER(FN_UNACCENT(r.NAME)) LIKE FN_UNACCENT(#{pattern})
+                )
+            </if>
+            <if test="id != null">
+                AND r.ID = #{id}
+            </if>
+            <if test="ids != null and ids.size() > 0">
+                AND r.ID IN
+                <foreach item="id" collection="ids" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="findRowNumberOfId" parameterType="java.util.HashMap" resultType="java.lang.Integer">
+        SELECT rn FROM (
+            SELECT r.ID, ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS rn
+            FROM ROLES r
+            <where>
+                <if test="status != null">
+                    AND r.STATUS = #{status}
+                </if>
+                <if test="code != null">
+                    AND r.CODE = #{code}
+                </if>
+                <if test="codeIn != null">
+                    AND r.CODE IN
+                    <foreach item="code" collection="codeIn" open="(" separator="," close=")">
+                        #{code}
+                    </foreach>
+                </if>
+                <if test="name != null">
+                    <bind name="nameUpper" value="'%' + name.toUpperCase() + '%'" />
+                    AND UPPER(r.NAME) LIKE #{nameUpper}
+                </if>
+                <if test="keyword != null and keyword != ''">
+                    <bind name="pattern" value="'%' + keyword.toUpperCase() + '%'" />
+                    AND (
+                        UPPER(r.CODE) LIKE #{pattern} OR UPPER(r.NAME) LIKE #{pattern}
+                    )
+                </if>
+                <if test="id != null">
+                    AND r.ID = #{id}
+                </if>
+                <if test="ids != null and ids.size() > 0">
+                    AND r.ID IN
+                    <foreach item="id" collection="ids" open="(" separator="," close=")">
+                        #{id}
+                    </foreach>
+                </if>
+            </where>
+        ) ranked
+        WHERE ID = #{focusId}
+    </select>
+
+    <select id="countDynamicRoles"
+            parameterType="java.util.HashMap"
+            resultType="Long">
+        SELECT count(*)
+        FROM ROLES r
+        <where>
+            <if test="status != null">
+                AND r.STATUS = #{status}
+            </if>
+            <if test="code != null">
+                <bind name="codeUpper" value="code.toUpperCase()" />
+                AND UPPER(r.CODE) = #{codeUpper}
+            </if>
+            <if test="name != null">
+                <bind name="nameUpper" value="'%' + name.toUpperCase() + '%'" />
+                AND UPPER(FN_UNACCENT(r.NAME)) LIKE FN_UNACCENT(#{nameUpper})
+            </if>
+            <if test="keyword != null and keyword != ''">
+                <bind name="pattern" value="'%' + keyword.toUpperCase() + '%'" />
+                AND (
+                    UPPER(FN_UNACCENT(r.CODE)) LIKE FN_UNACCENT(#{pattern}) OR UPPER(FN_UNACCENT(r.NAME)) LIKE FN_UNACCENT(#{pattern})
+                )
+            </if>
+            <if test="id != null">
+                AND r.ID = #{id}
+            </if>
+        </where>
+    </select>
+
+    <select id="findByDynamicRole" resultType="com.construction.dao.model.Role">
+        SELECT *
+        FROM ROLES r
+        WHERE r.ID = #{id}
+    </select>
+
+    <update id="updateRoles" parameterType="com.construction.dao.model.Role">
+        UPDATE ROLES
+        <set>
+            <if test="code != null and code != ''">
+                CODE = #{code, jdbcType=VARCHAR},
+            </if>
+            <if test="name != null and name != ''">
+                NAME = #{name, jdbcType=VARCHAR},
+            </if>
+            DESCRIPTION = #{description, jdbcType=VARCHAR},
+            <if test="status != null">
+                STATUS = #{status, jdbcType=VARCHAR},
+            </if>
+            <if test="updatedBy != null">
+                UPDATED_BY = #{updatedBy},
+            </if>
+            UPDATED_AT = CURRENT_TIMESTAMP
+        </set>
+        WHERE ID = #{id}
+    </update>
+
+</mapper>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.ErrorDefinitionMapper">
+
+  <resultMap id="ErrorDefinitionResult"
+    type="com.construction.dao.model.ErrorDefinition">
+    <id property="errorCode" column="ERROR_CODE"/>
+    <result property="exampleResponse" column="EXAMPLE_RESPONSE"/>
+    <result property="language" column="LANGUAGE"/>
+    <result property="errorMessage" column="ERROR_MESSAGE"/>
+    <result property="createdDate" column="CREATED_DATE"/>
+    <result property="lastUpdated" column="LAST_UPDATED"/>
+  </resultMap>
+
+  <!-- Get all -->
+  <select id="findAllErrorDefinitions" resultMap="ErrorDefinitionResult">
+    SELECT d.ERROR_CODE,
+           d.EXAMPLE_RESPONSE,
+           m.LANGUAGE,
+           m.ERROR_MESSAGE,
+           d.CREATED_DATE,
+           d.LAST_UPDATED
+    FROM ERROR_DEFINITION d
+           LEFT JOIN ERROR_DEFINITION_MESSAGE m
+                     ON d.ERROR_CODE = m.ERROR_CODE
+    ORDER BY d.ERROR_CODE, m.LANGUAGE
+  </select>
+
+  <!-- Get all by condition -->
+  <select id="getAllErrorDefinitionsByCondition" parameterType="java.util.HashMap"
+    resultMap="ErrorDefinitionResult">
+    SELECT
+    d.ERROR_CODE,
+    d.EXAMPLE_RESPONSE,
+    m.LANGUAGE,
+    m.ERROR_MESSAGE,
+    d.CREATED_DATE,
+    d.LAST_UPDATED
+    FROM ERROR_DEFINITION d
+    LEFT JOIN ERROR_DEFINITION_MESSAGE m
+    ON d.ERROR_CODE = m.ERROR_CODE
+    WHERE 1 = 1
+    <if test="condition.errorCodeList != null and condition.errorCodeList.size() > 0">
+      AND d.ERROR_CODE IN
+      <foreach close=")" collection="condition.errorCodeList" item="error" open="(" separator=",">
+        #{error}
+      </foreach>
+    </if>
+    ORDER BY d.ERROR_CODE, m.LANGUAGE
+  </select>
+
+  <!-- Get one error definition -->
+  <select id="findErrorDefinitionByCodeAndLang" resultMap="ErrorDefinitionResult">
+    SELECT d.ERROR_CODE,
+           d.EXAMPLE_RESPONSE,
+           m.LANGUAGE,
+           m.ERROR_MESSAGE,
+           d.CREATED_DATE,
+           d.LAST_UPDATED
+    FROM ERROR_DEFINITION d
+           LEFT JOIN ERROR_DEFINITION_MESSAGE m
+                     ON d.ERROR_CODE = m.ERROR_CODE
+    WHERE d.ERROR_CODE = #{errorCode}
+      AND (m.LANGUAGE = #{language} OR #{language} IS NULL)
+  </select>
+
+</mapper>

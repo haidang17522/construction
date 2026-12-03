@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.construction.dao.mapper.UserRoleMapper">
+
+    <resultMap id="UserRoleResultMap" type="com.construction.dao.model.UserRole">
+        <result property="userId" column="USER_ID"/>
+        <result property="roleId" column="ROLE_ID"/>
+        <result property="status" column="STATUS"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="updatedBy" column="UPDATED_BY"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+    </resultMap>
+
+    <select id="existsByUserAndRole" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+                FROM USER_ROLES ur
+                WHERE ur.USER_ID = #{userId}
+                    AND ur.ROLE_ID = #{roleId}
+    </select>
+
+    <insert id="insertUserRole" parameterType="com.construction.dao.model.UserRole">
+        INSERT INTO USER_ROLES (
+            USER_ID,
+            ROLE_ID,
+            STATUS,
+            CREATED_BY,
+            CREATED_AT,
+            UPDATED_BY,
+            UPDATED_AT
+        ) VALUES (
+             #{userId},
+             #{roleId},
+             #{status},
+            #{createdBy},
+            #{createdAt},
+            #{updatedBy},
+            #{updatedAt}
+
+        )
+    </insert>
+
+    <update id="updateUserRole" parameterType="com.construction.dao.model.UserRole">
+        UPDATE USER_ROLES
+        <set>
+            <if test="status != null and status != ''">STATUS = #{status},</if>
+            <if test="updatedBy != null">UPDATED_BY = #{updatedBy},</if>
+            UPDATED_AT = CURRENT_TIMESTAMP
+        </set>
+        WHERE USER_ID = #{userId} AND ROLE_ID = #{roleId}
+    </update>
+
+    <select id="findRoleIdsByUserId" resultType="java.lang.Long">
+        SELECT ROLE_ID
+        FROM USER_ROLES ur
+        WHERE ur.USER_ID = #{userId} AND ur.STATUS = #{status}
+    </select>
+
+
+</mapper>

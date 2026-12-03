@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.ResourceMapper">
+
+    <select  id="getResourcesByRoleIds" resultType="com.construction.dao.model.RoleResource"
+            parameterType="java.util.List">
+        SELECT DISTINCT m.ID
+        ,m.PARENT_ID
+        ,m.NAME_EN
+        ,m.NAME
+        ,m.ICON
+        ,m.CODE
+        ,m.SORT_ORDER
+        FROM MODULES m
+              INNER JOIN PERMISSIONS p ON m.ID = p.MODULE_ID
+              INNER JOIN ROLE_PERMISSIONS rp ON rp.PERMISSION_ID = p.ID
+              INNER JOIN ROLES r ON r.ID = rp.ROLE_ID
+              WHERE m.IS_SHOWED = 1 AND m.STATUS = 'ACTV' AND r.STATUS = 'ACTV'
+        <if test="roleIds != null and roleIds.size() > 0">
+                AND r.ID IN
+              <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
+                  #{roleId}
+              </foreach>
+        </if>
+    </select>
+
+
+    <select  id="getAllResources" resultType="com.construction.dao.model.RoleResource">
+        SELECT DISTINCT m.ID
+        ,m.PARENT_ID
+        ,m.NAME_EN
+        ,m.NAME
+        ,m.CODE
+        ,m.SORT_ORDER
+        FROM MODULES m
+        WHERE m.IS_SHOWED = 1 AND m.STATUS = 'ACTV'
+    </select>
+
+    <select  id="countResourceByIds" resultType="int" parameterType="java.util.List">
+        SELECT COUNT(*)
+        FROM MODULES m
+        WHERE m.IS_SHOWED = 1 AND m.STATUS = 'ACTV'
+            AND ID IN
+                <foreach collection="ids" item="id" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+    </select>
+
+    <select id="findModuleIdsWithParents" resultType="long" parameterType="java.util.List">
+        WITH RECURSIVE module_tree AS (
+            SELECT m.ID, m.PARENT_ID
+            FROM MODULES m
+            WHERE m.IS_SHOWED = 1
+                AND m.STATUS = 'ACTV'
+                AND m.ID IN
+                    <foreach collection="ids" item="id" open="(" separator="," close=")">
+                        #{id}
+                    </foreach>
+            UNION
+            SELECT parent.ID, parent.PARENT_ID
+            FROM MODULES parent
+            INNER JOIN module_tree mt ON mt.PARENT_ID = parent.ID
+            WHERE parent.IS_SHOWED = 1
+                AND parent.STATUS = 'ACTV'
+        )
+        SELECT DISTINCT ID
+        FROM module_tree
+    </select>
+</mapper>

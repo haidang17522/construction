@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.SystemParamMapper">
+  <!-- ResultMap mapping entity -->
+  <resultMap id="SystemParamMap" type="com.construction.dao.model.SystemParam">
+    <id property="key" column="KEY"/>
+    <result property="value" column="VALUE"/>
+    <result property="type" column="TYPE"/>
+    <result property="description" column="DESCRIPTION"/>
+    <result property="createdDate" column="CREATED_DATE"/>
+    <result property="createdBy" column="CREATED_BY"/>
+    <result property="updatedBy" column="UPDATED_BY"/>
+    <result property="updatedTime" column="UPDATED_TIME"/>
+  </resultMap>
+
+  <!-- Select by Key -->
+  <select id="findByKey" parameterType="string" resultMap="SystemParamMap">
+    SELECT *
+    FROM SYSTEM_PARAM
+    WHERE key = #{key} AND status != 'DLTD'
+  </select>
+
+    <!-- Select value by Key -->
+  <select id="findValueByKey" parameterType="string" resultType="string">
+     SELECT VALUE
+     FROM SYSTEM_PARAM
+     WHERE key = #{key} AND status != 'DLTD'
+  </select>
+
+  <!-- Select all -->
+  <select id="findAll" resultMap="SystemParamMap">
+    SELECT *
+    FROM SYSTEM_PARAM
+  </select>
+
+  <!-- Insert -->
+  <insert id="insert" parameterType="com.construction.dao.model.SystemParam"
+    useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO SYSTEM_PARAM (KEY, VALUE, DESCRIPTION, CREATED_AT, CREATED_BY, UPDATED_BY, UPDATED_AT)
+    VALUES (#{key}, #{value}, #{description}, #{createdDate}, #{createdBy}, #{updatedBy}, #{updatedTime})
+  </insert>
+
+  <!-- Update -->
+  <update id="update" parameterType="com.construction.dao.model.SystemParam">
+    UPDATE SYSTEM_PARAM
+    SET value       = #{value},
+        description = #{description},
+        updated_by  = #{updatedBy}
+        WHERE KEY = #{key}
+  </update>
+
+  <!-- Delete -->
+  <delete id="delete" parameterType="long">
+    DELETE
+    FROM SYSTEM_PARAM
+    WHERE KEY = #{key}
+  </delete>
+
+    <select  id="findByParentKey" resultType="com.construction.dao.model.SystemParamDetail">
+      SELECT *
+      FROM SYSTEM_PARAM_DETAIL
+      WHERE PARENT_KEY = #{key} AND STATUS != 'DLTD'
+      ORDER BY SEQ_NO
+    </select>
+
+  <select id="existsSecretParam" resultType="boolean">
+    SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+    FROM SYSTEM_PARAM
+    WHERE COALESCE(key, '') = COALESCE(#{clientId}, '')
+      AND COALESCE(value, '') = COALESCE(#{secret}, '')
+      AND COALESCE(status, '') = COALESCE(#{status}, '')
+      AND COALESCE(type_, '') = COALESCE(#{type}, '')
+  </select>
+
+
+  <select id="findValueByKeyAndParentKey" resultType="java.lang.String">
+    SELECT VALUE
+    FROM SYSTEM_PARAM_DETAIL
+    WHERE PARENT_KEY = #{parentKey} AND KEY = #{key}
+    ORDER BY SEQ_NO
+  </select>
+
+
+  <select id="findSysDetail" resultType="com.construction.dao.model.SystemParamDetail">
+    SELECT *
+    FROM SYSTEM_PARAM_DETAIL
+    <where>
+      <if test="params.key != null">
+        AND KEY = #{params.key}
+      </if>
+      <if test="params.parentKey != null">
+        AND PARENT_KEY = #{params.parentKey}
+      </if>
+      <if test="params.value != null">
+        AND VALUE = #{params.value}
+      </if>
+    </where>
+  </select>
+
+</mapper>

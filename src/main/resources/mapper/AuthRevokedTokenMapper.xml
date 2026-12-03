@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.construction.dao.mapper.AuthRevokedTokenMapper">
+
+    <resultMap id="AuthRevokedTokenResultMap" type="com.construction.dao.model.AuthRevokedToken">
+        <id property="tokenJti" column="TOKEN_JTI"/>
+        <result property="userId" column="USER_ID"/>
+        <result property="expiredAt" column="EXPIRED_AT"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+    </resultMap>
+
+    <select id="getAuthRevokedTokenByTokenJti" resultMap="AuthRevokedTokenResultMap">
+        SELECT
+            TOKEN_JTI,
+            USER_ID,
+            EXPIRED_AT,
+            CREATED_AT,
+            UPDATED_AT
+        FROM AUTH_REVOKED_TOKEN
+        WHERE TOKEN_JTI = #{tokenJti}
+    </select>
+
+    <insert id="insertAuthRevokedToken" parameterType="com.construction.dao.model.AuthRevokedToken">
+        INSERT INTO AUTH_REVOKED_TOKEN (
+            TOKEN_JTI,
+            USER_ID,
+            EXPIRED_AT,
+            CREATED_AT,
+            UPDATED_AT
+        ) VALUES (
+            #{tokenJti},
+            #{userId, jdbcType=NUMERIC},
+            #{expiredAt},
+            #{createdAt},
+            #{updatedAt}
+        )
+    </insert>
+
+    <insert id="bulkRevokeFromHistory">
+        INSERT INTO AUTH_REVOKED_TOKEN (TOKEN_JTI, USER_ID, EXPIRED_AT, CREATED_AT, UPDATED_AT)
+        SELECT h.TOKEN_JTI, h.USER_ID, h.ACCESS_EXPIRE_AT, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        FROM AUTH_REFRESH_TOKEN_HISTORY h
+        WHERE h.USER_ID = #{userId}
+          AND h.IS_REVOKE = 0
+          AND h.REFRESH_EXPIRE_AT > CURRENT_TIMESTAMP
+          AND NOT EXISTS (SELECT 1 FROM AUTH_REVOKED_TOKEN r WHERE r.TOKEN_JTI = h.TOKEN_JTI)
+    </insert>
+
+    <update id="updateAuthRevokedToken" parameterType="com.construction.dao.model.AuthRevokedToken">
+        UPDATE AUTH_REVOKED_TOKEN
+        <set>
+            <if test="userId != null">
+                USER_ID = #{userId},
+            </if>
+            <if test="expiredAt != null">
+                EXPIRED_AT = #{expiredAt},
+            </if>
+            <if test="createdAt != null">
+                CREATED_AT = #{createdAt},
+            </if>
+            UPDATED_AT = #{updatedAt}
+        </set>
+        WHERE TOKEN_JTI = #{tokenJti}
+    </update>
+</mapper>

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.ApiPermissionMapper">
+
+  <select  id="findGrantedApiSignaturesByRole" resultType="com.construction.dao.model.ApiInfo">
+    select DISTINCT UPPER(ad.METHOD) as METHOD, ad.PATH
+    from ROLE_PERMISSIONS rp
+      join ROLES r ON r.ID = rp.ROLE_ID
+      join PERMISSIONS p on rp.PERMISSION_ID = p.ID
+      join API_MODULE_MAPPING amp ON amp.MODULE_ID = p.MODULE_ID
+      join API_DEFINITIONS ad ON ad.ID = amp.API_ID
+      join MODULES m ON m.ID = amp.MODULE_ID
+      left join API_PERMISSION_MAPPING apm ON apm.API_ID = ad.ID
+    where r.STATUS = 'ACTV' AND m.STATUS = 'ACTV' AND r.CODE IN
+
+    <foreach collection="roles" item="role" open="(" separator="," close=")">
+      #{role}
+    </foreach>
+
+      AND (p.ACTION_CODE = 'ALL' OR apm.ACTION_CODE = p.ACTION_CODE)
+      AND (ad.INSTANCE_CODE IS NULL OR ad.INSTANCE_CODE = '${instanceCode}')
+  </select>
+
+  <select  id="findActionCodesByRolesAndModuleCode" resultType="java.lang.String">
+    select DISTINCT p.ACTION_CODE
+    FROM ROLES r
+    JOIN ROLE_PERMISSIONS rp ON rp.ROLE_ID = r.ID
+    JOIN PERMISSIONS p ON p.ID = rp.PERMISSION_ID
+    JOIN MODULES m ON m.ID = p.MODULE_ID
+    WHERE r.STATUS = 'ACTV' AND m.STATUS = 'ACTV' AND m.CODE = #{moduleCode}
+    AND r.CODE IN
+    <foreach collection="roles" item="role" open="(" separator="," close=")">
+      #{role}
+    </foreach>
+  </select>
+
+  <select id="findAllSystemUser" resultType="com.construction.dao.model.User">
+    select ID,
+           FULL_NAME,
+           STATUS,
+           CREATED_BY,
+           LOGIN_FAILURE,
+           EMAIL,
+           PHONE_NUMBER,
+           IS_LDAP,
+           USERNAME,
+           PASSWORD,
+           UPDATED_BY
+    from USERS
+    where IS_SYSTEM_USER = 1
+  </select>
+
+  <update id="clearInstanceCodeByInstance">
+    UPDATE api_definitions
+    SET instance_code = NULL,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE instance_code = #{instanceCode}
+  </update>
+
+  <update id="assignInstanceCodeByModuleIds">
+    UPDATE api_definitions
+    SET instance_code = #{instanceCode},
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id IN (
+      SELECT DISTINCT api_id
+      FROM api_module_mapping
+      WHERE module_id IN
+      <foreach collection="moduleIds" item="moduleId" open="(" separator="," close=")">
+        #{moduleId}
+      </foreach>
+    )
+  </update>
+
+</mapper>

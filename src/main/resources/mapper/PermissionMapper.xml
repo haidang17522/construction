@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.PermissionMapper">
+
+    <select  id="findPermissionByCondition"
+            parameterType="java.util.HashMap"
+            resultType="com.construction.dao.model.Permission">
+        SELECT *
+        FROM PERMISSIONS
+        <where>
+            <if test="condition.id != null">
+                AND ID = #{condition.id}
+            </if>
+
+            <if test="condition.moduleId != null">
+                AND MODULE_ID = #{condition.moduleId}
+            </if>
+
+            <if test="condition.actionCode != null">
+                AND ACTION_CODE = #{condition.actionCode}
+            </if>
+        </where>
+    </select>
+
+    <select  id="findPermissionByModuleCode"
+            parameterType="string"
+            resultType="com.construction.dao.model.Permission">
+        SELECT p.*
+        FROM MODULES m
+        JOIN PERMISSIONS p ON p.MODULE_ID = m.ID
+        WHERE m.CODE = #{moduleCode}
+    </select>
+
+    <select  id="findActionsByRoleId"
+            resultType="com.construction.dao.model.ModulePermissionAction">
+        SELECT p.MODULE_ID,
+               p.ACTION_CODE,
+               a.NAME,
+               a.NAME_EN,
+               CASE WHEN rp.PERMISSION_ID IS NOT NULL THEN 'Y' ELSE 'N' END AS IS_CHECKED
+        FROM PERMISSIONS p
+        JOIN MODULES m ON m.ID = p.MODULE_ID
+        JOIN ACTIONS a ON a.CODE = p.ACTION_CODE
+        LEFT JOIN ROLE_PERMISSIONS rp ON rp.PERMISSION_ID = p.ID AND rp.ROLE_ID = #{roleId}
+        WHERE m.IS_SHOWED = 1 AND m.STATUS = 'ACTV'
+        ORDER BY a.SORT_ORDER, p.MODULE_ID
+    </select>
+
+    <select  id="findActionsByRoleIds"
+            resultType="com.construction.dao.model.ModulePermissionAction">
+        SELECT distinct p.MODULE_ID,
+               p.ACTION_CODE,
+               a.NAME,
+               a.NAME_EN,
+               a.SORT_ORDER,
+               CASE WHEN rp.PERMISSION_ID IS NOT NULL THEN 'Y' ELSE 'N' END AS IS_CHECKED
+        FROM PERMISSIONS p
+                 JOIN MODULES m ON m.ID = p.MODULE_ID
+                 JOIN ACTIONS a ON a.CODE = p.ACTION_CODE
+                 LEFT JOIN ROLE_PERMISSIONS rp ON rp.PERMISSION_ID = p.ID
+        <if test="roleIds != null and roleIds.size() > 0">
+            AND rp.ROLE_ID IN
+            <foreach item="item" collection="roleIds" open="(" separator="," close=")">#{item}</foreach>
+        </if>
+        WHERE m.IS_SHOWED = 1 AND m.STATUS = 'ACTV'
+        ORDER BY a.SORT_ORDER, p.MODULE_ID
+    </select>
+
+    <select  id="findPermissionsByModuleId"
+            parameterType="long"
+            resultType="com.construction.dao.model.Permission">
+        SELECT p.*
+        FROM PERMISSIONS p
+        JOIN MODULES m ON m.ID = p.MODULE_ID
+        WHERE p.MODULE_ID = #{moduleId}
+        ORDER BY p.ACTION_CODE
+    </select>
+
+    <select  id="existsUserPermissionForModuleTree"
+            resultType="boolean">
+        SELECT CASE WHEN EXISTS (
+            SELECT 1
+            FROM USERS u
+            JOIN USER_ROLES ur ON ur.USER_ID = u.ID AND ur.STATUS != 'DLTD'
+            JOIN ROLE_PERMISSIONS rp ON rp.ROLE_ID = ur.ROLE_ID
+            JOIN PERMISSIONS p ON p.ID = rp.PERMISSION_ID
+            WHERE u.USERNAME = #{username}
+              AND p.MODULE_ID IN (
+                WITH RECURSIVE module_tree AS (
+                    SELECT m.ID FROM MODULES m WHERE m.CODE IN
+                    <foreach item="code" collection="rootCodes" open="(" separator="," close=")">
+                        #{code}
+                    </foreach>
+                    UNION ALL
+                    SELECT m.ID FROM MODULES m
+                    JOIN module_tree mt ON m.PARENT_ID = mt.ID
+                )
+                SELECT ID FROM module_tree
+              )
+        ) THEN 1 ELSE 0 END
+    </select>
+
+</mapper>

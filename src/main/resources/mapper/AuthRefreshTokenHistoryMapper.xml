@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.construction.dao.mapper.AuthRefreshTokenHistoryMapper">
+
+    <resultMap id="AuthRefreshTokenHistoryResultMap" type="com.construction.dao.model.AuthRefreshTokenHistory">
+        <id property="tokenJti" column="TOKEN_JTI"/>
+        <result property="userId" column="USER_ID"/>
+        <result property="isRevoke" column="IS_REVOKE" javaType="java.lang.Boolean"/>
+        <result property="isUse" column="IS_USE" javaType="java.lang.Boolean"/>
+        <result property="replacedBy" column="REPLACED_BY"/>
+        <result property="deviceId" column="DEVICE_ID"/>
+        <result property="userAgent" column="USER_AGENT"/>
+        <result property="ipAddress" column="IP_ADDRESS"/>
+        <result property="accessExpireAt" column="ACCESS_EXPIRE_AT" />
+        <result property="refreshExpireAt" column="REFRESH_EXPIRE_AT" />
+        <result property="revokeAt" column="REVOKE_AT" />
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+    </resultMap>
+
+    <select id="getAuthRefreshTokenHistoryByTokenJti" resultMap="AuthRefreshTokenHistoryResultMap">
+        SELECT
+            TOKEN_JTI,
+            USER_ID,
+            IS_REVOKE,
+            IS_USE,
+            REPLACED_BY,
+            DEVICE_ID,
+            USER_AGENT,
+            IP_ADDRESS,
+            ACCESS_EXPIRE_AT,
+            REFRESH_EXPIRE_AT,
+            REVOKE_AT,
+            CREATED_AT,
+            UPDATED_AT
+        FROM AUTH_REFRESH_TOKEN_HISTORY
+        WHERE TOKEN_JTI = #{tokenJti}
+    </select>
+
+    <insert id="insert" parameterType="com.construction.dao.model.AuthRefreshTokenHistory">
+        INSERT INTO AUTH_REFRESH_TOKEN_HISTORY (
+            TOKEN_JTI,
+            USER_ID,
+            IS_REVOKE,
+            IS_USE,
+            REPLACED_BY,
+            DEVICE_ID,
+            USER_AGENT,
+            IP_ADDRESS,
+            ACCESS_EXPIRE_AT,
+            REFRESH_EXPIRE_AT,
+            REVOKE_AT,
+            CREATED_AT,
+            UPDATED_AT
+        ) VALUES (
+            #{tokenJti},
+            #{userId},
+            #{isRevoke},
+            #{isUse},
+            #{replacedBy},
+            #{deviceId},
+            #{userAgent},
+            #{ipAddress},
+            #{accessExpireAt},
+            #{refreshExpireAt},
+            #{revokeAt},
+            COALESCE(#{createdAt}, CURRENT_TIMESTAMP),
+            COALESCE(#{updatedAt}, CURRENT_TIMESTAMP)
+        )
+    </insert>
+
+    <update id="update" parameterType="com.construction.dao.model.AuthRefreshTokenHistory">
+        UPDATE AUTH_REFRESH_TOKEN_HISTORY
+        <set>
+            <if test="userId != null">
+                USER_ID = #{userId},
+            </if>
+            <if test="isRevoke != null">
+                IS_REVOKE = #{isRevoke},
+            </if>
+            <if test="isUse != null">
+                IS_USE = #{isUse},
+            </if>
+            <if test="replacedBy != null">
+                REPLACED_BY = #{replacedBy},
+            </if>
+            <if test="deviceId != null">
+                DEVICE_ID = #{deviceId},
+            </if>
+            <if test="userAgent != null">
+                USER_AGENT = #{userAgent},
+            </if>
+            <if test="ipAddress != null">
+                IP_ADDRESS = #{ipAddress},
+            </if>
+            <if test="accessExpireAt != null">
+                ACCESS_EXPIRE_AT = #{accessExpireAt},
+            </if>
+            <if test="refreshExpireAt != null">
+                REFRESH_EXPIRE_AT = #{refreshExpireAt},
+            </if>
+            <if test="revokeAt != null">
+                REVOKE_AT = #{revokeAt},
+            </if>
+            <if test="updatedAt != null">
+                UPDATED_AT = #{updatedAt},
+            </if>
+        </set>
+        WHERE TOKEN_JTI = #{tokenJti}
+    </update>
+
+    <delete id="deleteAuthRefreshTokenHistoryByTokenJti">
+        DELETE FROM AUTH_REFRESH_TOKEN_HISTORY
+        WHERE TOKEN_JTI = #{tokenJti}
+    </delete>
+
+    <update id="bulkRevokeByUserId">
+        UPDATE AUTH_REFRESH_TOKEN_HISTORY
+        SET IS_REVOKE = 1,
+            REVOKE_AT = CURRENT_TIMESTAMP,
+            UPDATED_AT = CURRENT_TIMESTAMP
+        WHERE USER_ID = #{userId}
+          AND IS_REVOKE = 0
+          AND REFRESH_EXPIRE_AT > CURRENT_TIMESTAMP
+    </update>
+
+    <select id="findActiveTokenJtisByUserId" resultType="java.lang.String">
+        SELECT TOKEN_JTI
+        FROM AUTH_REFRESH_TOKEN_HISTORY
+        WHERE USER_ID = #{userId}
+          AND IS_REVOKE = 0
+          AND REFRESH_EXPIRE_AT > CURRENT_TIMESTAMP
+    </select>
+</mapper>

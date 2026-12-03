@@ -1,0 +1,406 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.UserMapper">
+
+    <!-- ======================== RESULT MAP ========================= -->
+    <resultMap id="UserResultMap"
+               type="com.construction.dao.model.User">
+        <id property="id" column="ID"/>
+        <result property="fullName" column="FULL_NAME"/>
+        <result property="username" column="USERNAME"/>
+        <result property="email" column="EMAIL"/>
+        <result property="phoneNumber" column="PHONE_NUMBER"/>
+        <result property="status" column="STATUS"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="password" column="PASSWORD"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+        <result property="updatedBy" column="UPDATED_BY"/>
+        <result property="orgId" column="ORG_ID"/>
+        <result property="orgName" column="ORG_NAME"/>
+
+        <!-- Lazy load roles -->
+        <collection property="roles"
+                    ofType="com.construction.dao.model.Role"
+                    column="ID"
+                    select="com.construction.dao.mapperRoleMapper.findByUserId"
+                    fetchType="lazy"/>
+    </resultMap>
+
+    <resultMap id="UserManagementResultMap" type="com.construction.dao.model.User">
+        <id property="id" column="ID"/>
+        <result property="fullName" column="FULL_NAME"/>
+        <result property="username" column="USERNAME"/>
+        <result property="status" column="STATUS"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="createdByName" column="CREATED_BY_NAME"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+        <result property="updatedBy" column="UPDATED_BY"/>
+        <result property="updatedByName" column="UPDATED_BY_NAME"/>
+        <result property="password" column="PASSWORD"/>
+        <result property="isLdap" column="IS_LDAP"/>
+        <result property="isSystemUser" column="IS_SYSTEM_USER" javaType="java.lang.Boolean" jdbcType="NUMERIC"/>
+        <result property="orgId" column="ORG_ID"/>
+        <result property="orgName" column="ORG_NAME"/>
+        <result property="tokenVersion" column="TOKEN_VERSION"/>
+
+        <collection property="roles"
+                    ofType="com.construction.dao.model.Role"
+                    column="ID"
+                    select="com.construction.dao.mapperRoleMapper.findByUserId"
+                    fetchType="lazy"/>
+
+        <collection property="providers"
+                    ofType="com.construction.dao.model.OauthProvider"
+                    column="ID"
+                    select="com.construction.dao.mapperOauthProviderMapper.findByUserId"
+                    fetchType="lazy"/>
+    </resultMap>
+
+    <resultMap id="UserLoginResultMap" type="com.construction.dao.model.User" extends="UserManagementResultMap">
+        <result property="password" column="PASSWORD"/>
+    </resultMap>
+
+    <sql id="UserColumns">
+        u.ID,
+        u.USERNAME,
+        u.FULL_NAME,
+        u.EMAIL,
+        u.STATUS,
+        u.PHONE_NUMBER,
+        u.IS_LDAP,
+        u.LOGIN_FAILURE,
+        u.IS_SYSTEM_USER,
+        u.TOKEN_VERSION,
+        u.ORG_ID,
+        u.CREATED_BY,
+        u.CREATED_AT,
+        u.UPDATED_BY,
+        u.UPDATED_AT
+    </sql>
+
+    <insert id="insertUser">
+        <selectKey keyProperty="id" resultType="long" order="BEFORE">
+            SELECT nextval('USERS_SEQ')
+        </selectKey>
+        INSERT INTO USERS (
+        ID,
+        USERNAME,
+        PASSWORD,
+        IS_SYSTEM_USER,
+        IS_LDAP,
+        STATUS,
+        CREATED_BY,
+        CREATED_AT,
+        UPDATED_BY,
+        UPDATED_AT,
+        LOGIN_FAILURE,
+        EMAIL,
+        PHONE_NUMBER,
+        FULL_NAME,
+        TOKEN_VERSION,
+        ORG_ID
+        ) VALUES (
+        #{id},
+        #{username},
+        #{password},
+        0,
+        #{isLdap},
+        #{status},
+        #{createdBy},
+        CURRENT_TIMESTAMP,
+        #{updatedBy},
+        CURRENT_TIMESTAMP,
+        0,
+        #{email},
+        #{phoneNumber},
+        #{fullName},
+        #{tokenVersion},
+        #{orgId}
+        )
+    </insert>
+
+    <select id="findById" parameterType="long" resultMap="UserManagementResultMap">
+        SELECT<include refid="UserColumns"/>,
+        uc.USERNAME AS CREATED_BY_NAME,
+        upd.USERNAME AS UPDATED_BY_NAME,
+        org.NAME AS ORG_NAME
+        FROM USERS u
+        LEFT JOIN USERS uc ON uc.ID = u.CREATED_BY
+        LEFT JOIN USERS upd ON upd.ID = u.UPDATED_BY
+        LEFT JOIN BRANCH_INFORMATION org ON org.ID = u.ORG_ID
+        WHERE u.ID = #{id}
+    </select>
+
+    <select id="findByUsername" parameterType="string" resultMap="UserLoginResultMap">
+        SELECT u.ID,
+               u.USERNAME,
+               u.FULL_NAME,
+               u.STATUS,
+               u.IS_SYSTEM_USER,
+               u.BRANCH_CODE
+        FROM USERS u
+        WHERE USERNAME = #{username}
+          AND u.STATUS = 'ACTV'
+    </select>
+
+    <select id="findByUsernameForLogin" parameterType="string" resultMap="UserManagementResultMap">
+        SELECT u.ID,
+               u.FULL_NAME,
+               u.USERNAME,
+               u.STATUS,
+               u.IS_LDAP,
+               u.IS_SYSTEM_USER,
+               u.LOGIN_FAILURE,
+               u.PASSWORD,
+               u.TOKEN_VERSION
+        FROM USERS u
+        WHERE USERNAME = #{username}
+          AND u.STATUS != 'DLTD'
+    </select>
+    <!-- Tìm kiếm theo trạng thái dùng trong màn hình admin truy vấn user theo
+      trạng thái -->
+    <select id="findByStatus" parameterType="string"
+            resultMap="UserResultMap">
+        SELECT ID,
+               FULL_NAME,
+               POSITION,
+               USERNAME,
+               STATUS,
+               CREATED_DATE,
+               CREATED_BY,
+               LAST_LOGIN_IP,
+               LAST_ACCESS_TIME,
+               LOGIN_FAILURE,
+               EMAIL,
+               PHONE_NUMBER,
+               IS_LDAP,
+               PASSWORD,
+               BRANCH_CODE,
+               GROUP_ID,
+               LAST_UPDATED,
+               UPDATED_BY
+        FROM USERS
+        WHERE STATUS = #{status}
+    </select>
+
+    <update id="updateUser" parameterType="com.construction.dao.model.User">
+
+        UPDATE USERS
+        <set>
+            <if test="fullName != null">
+                FULL_NAME = #{fullName},
+            </if>
+
+            <if test="status != null and status != ''">
+                STATUS = #{status},
+            </if>
+
+            <if test="isLdap != null">
+                IS_LDAP = #{isLdap},
+            </if>
+
+            <if test="password != null and password != ''">
+                PASSWORD = #{password},
+            </if>
+
+            <if test="phoneNumber != null ">
+                PHONE_NUMBER = #{phoneNumber},
+            </if>
+
+            <if test="loginFailure != null">
+                LOGIN_FAILURE = #{loginFailure},
+            </if>
+
+            <if test="tokenVersion != null">
+                TOKEN_VERSION = #{tokenVersion},
+            </if>
+
+            <if test="orgId != null">
+                ORG_ID = #{orgId},
+            </if>
+
+            <if test="updatedBy != null">
+                UPDATED_BY = #{updatedBy},
+            </if>
+
+            UPDATED_AT = CURRENT_TIMESTAMP
+
+        </set>
+
+        WHERE ID = #{id}
+
+    </update>
+
+    <update id="updateUserWithoutTimestamp" parameterType="com.construction.dao.model.User">
+
+        UPDATE USERS
+        <set>
+            <if test="fullName != null and fullName != ''">
+                FULL_NAME = #{fullName},
+            </if>
+
+            <if test="status != null and status != ''">
+                STATUS = #{status},
+            </if>
+
+            <if test="email != null and email != ''">
+                EMAIL = #{email},
+            </if>
+
+            <if test="isLdap != null">
+                IS_LDAP = #{isLdap},
+            </if>
+
+            <if test="password != null and password != ''">
+                PASSWORD = #{password},
+            </if>
+
+            <if test="phoneNumber != null and phoneNumber != ''">
+                PHONE_NUMBER = #{phoneNumber},
+            </if>
+
+            <if test="loginFailure != null">
+                LOGIN_FAILURE = #{loginFailure},
+            </if>
+
+            <if test="tokenVersion != null">
+                TOKEN_VERSION = #{tokenVersion},
+            </if>
+
+            <if test="orgId != null">
+                ORG_ID = #{orgId},
+            </if>
+
+            <if test="updatedBy != null">
+                UPDATED_BY = #{updatedBy},
+            </if>
+
+        </set>
+
+        WHERE ID = #{id}
+
+    </update>
+
+    <select id="isValidUser" parameterType="map"
+    resultType="boolean">
+    SELECT CASE
+             WHEN COUNT(*) > 0 THEN TRUE
+             ELSE FALSE
+             END
+    FROM USERS
+    WHERE USERNAME = #{username}
+      AND PASSWORD = #{password}
+      AND STATUS = 'ACTV'
+  </select>
+
+    <select id="existsByParams" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+        FROM USERS u
+        <where>
+            <if test="username != null">
+                AND u.USERNAME = #{username}
+            </if>
+
+            <if test="email != null">
+                <bind name="email" value="email.toLowerCase()"/>
+                AND LOWER(u.EMAIL) = #{email}
+            </if>
+        </where>
+    </select>
+
+    <select id="findRowNumberOfId" parameterType="java.util.HashMap" resultType="java.lang.Integer">
+        SELECT rn FROM (
+            SELECT u.ID, ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS rn
+            FROM USERS u
+            <where>
+                u.STATUS != 'DLTD'
+                <if test="keyword != null and keyword != ''">
+                    <bind name="pattern" value="'%' + keyword.toUpperCase() + '%'"/>
+                    <bind name="patternNonUpperCase" value="'%' + keyword + '%'"/>
+                    AND (UPPER(FN_UNACCENT(u.USERNAME)) LIKE #{pattern}
+                    OR UPPER(FN_UNACCENT(u.EMAIL)) LIKE #{pattern}
+                    OR u.PHONE_NUMBER LIKE #{patternNonUpperCase}
+                    OR UPPER(FN_UNACCENT(u.FULL_NAME)) LIKE FN_UNACCENT(#{pattern})
+                    )
+                </if>
+                <if test="status != null and status != ''">
+                    AND u.STATUS = #{status}
+                </if>
+                <if test="orgIds != null and orgIds.size() > 0">
+                    AND u.ORG_ID IN
+                    <foreach collection="orgIds" item="orgId" open="(" separator="," close=")">
+                        #{orgId}
+                    </foreach>
+                </if>
+            </where>
+        ) ranked
+        WHERE ID = #{focusId}
+    </select>
+
+    <select id="getAllUsers" resultMap="UserResultMap">
+        SELECT
+        <include refid="UserColumns"/>,
+        org.NAME AS ORG_NAME
+        FROM USERS u
+        LEFT JOIN BRANCH_INFORMATION org ON org.ID = u.ORG_ID
+        <where>
+            u.STATUS != 'DLTD'
+            <if test="keyword != null and keyword != ''">
+                <bind name="pattern" value="'%' + keyword.toUpperCase() + '%'"/>
+                <bind name="patternNonUpperCase" value="'%' + keyword + '%'"/>
+                AND (UPPER(FN_UNACCENT(u.USERNAME)) LIKE #{pattern}
+                OR UPPER(FN_UNACCENT(u.EMAIL)) LIKE #{pattern}
+                OR u.PHONE_NUMBER LIKE #{patternNonUpperCase}
+                OR UPPER(FN_UNACCENT(u.FULL_NAME)) LIKE FN_UNACCENT(#{pattern})
+                )
+            </if>
+            <if test="status != null and status != ''">
+                AND u.STATUS = #{status}
+            </if>
+            <if test="orgIds != null and orgIds.size() > 0">
+                AND u.ORG_ID IN
+                <foreach collection="orgIds" item="orgId" open="(" separator="," close=")">
+                    #{orgId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="countByUserIds" resultType="int">
+        SELECT COUNT(ID) FROM USERS where ID IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="findByEmailForLogin" resultMap="UserManagementResultMap">
+        SELECT u.ID,
+               u.FULL_NAME,
+               u.USERNAME,
+               u.STATUS,
+               u.IS_LDAP,
+               u.IS_SYSTEM_USER,
+               u.LOGIN_FAILURE,
+               u.PASSWORD,
+               u.TOKEN_VERSION
+        FROM USERS u
+        <bind name="email" value="email != null ? email.toLowerCase() : null"/>
+        WHERE LOWER(u.EMAIL) = #{email}
+          AND u.STATUS != 'DLTD'
+    </select>
+
+    <select  id="countUserActiveByRoleId" resultType="java.lang.Long">
+        SELECT COUNT(DISTINCT u.ID)
+        FROM USERS u
+        JOIN USER_ROLES ur
+        ON u.ID = ur.USER_ID
+            AND ur.STATUS != 'DLTD'
+        WHERE ur.ROLE_ID = #{roleId}
+          AND u.STATUS = 'ACTV'
+    </select>
+</mapper>
