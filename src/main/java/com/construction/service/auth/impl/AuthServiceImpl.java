@@ -17,7 +17,6 @@ import com.construction.dto.response.UserLoginResponse;
 import com.construction.dto.response.auth.JwtResponse;
 import com.construction.dto.response.auth.TokenPayload;
 import com.construction.dto.response.oauth.EncryptPasswordResponse;
-import com.construction.dto.response.oauth.PermissionActionResponse;
 import com.construction.exception.BusinessException;
 import com.construction.exception.LoginFailedException;
 import com.construction.info.ResourcePermissionInfo;

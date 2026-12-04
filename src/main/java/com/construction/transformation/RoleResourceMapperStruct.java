@@ -3,7 +3,7 @@ package com.construction.transformation;
 import com.construction.dao.model.ModulePermissionAction;
 import com.construction.dao.model.RoleResource;
 import com.construction.dto.response.MenuResponse;
-import com.construction.dto.response.oauth.PermissionActionResponse;
+import com.construction.dto.response.permissions.PermissionActionResponse;
 import com.construction.utils.LanguageUtils;
 import org.mapstruct.*;
 

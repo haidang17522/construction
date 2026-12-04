@@ -1,6 +1,6 @@
 package com.construction.dto.response;
 
-import com.construction.dto.response.oauth.PermissionActionResponse;
+import com.construction.dto.response.permissions.PermissionActionResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;

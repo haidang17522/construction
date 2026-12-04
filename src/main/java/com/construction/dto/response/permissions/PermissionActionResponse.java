@@ -1,4 +1,4 @@
-package com.construction.dto.response.oauth;
+package com.construction.dto.response.permissions;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
