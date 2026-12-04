@@ -29,6 +29,16 @@ public enum FileType {
                     AppConstants.MIME_TYPE_EXCEL_XLS,
                     MediaType.TEXT_PLAIN_VALUE
             )
+    ),
+
+    IMAGE(
+            List.of(".jpg", ".jpeg", ".png", ".gif", ".webp"),
+            List.of(
+                    "image/jpeg",
+                    "image/png",
+                    "image/gif",
+                    "image/webp"
+            )
     );
 
     private final List<String> extensions;

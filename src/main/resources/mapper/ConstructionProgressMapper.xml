@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.ConstructionProgressMapper">
+
+    <resultMap id="ProgressResultMap" type="com.construction.dao.model.ConstructionProgress">
+        <id property="id" column="ID"/>
+        <result property="constructionId" column="CONSTRUCTION_ID"/>
+        <result property="progressDate" column="PROGRESS_DATE"/>
+        <result property="percentComplete" column="PERCENT_COMPLETE"/>
+        <result property="description" column="DESCRIPTION"/>
+        <result property="status" column="STATUS"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+        <result property="updatedBy" column="UPDATED_BY"/>
+    </resultMap>
+
+    <insert id="insertProgress" parameterType="com.construction.dao.model.ConstructionProgress">
+        <selectKey keyProperty="id" resultType="long" order="BEFORE">
+            SELECT nextval('CONSTRUCTION_PROGRESS_SEQ')
+        </selectKey>
+        INSERT INTO CONSTRUCTION_PROGRESS
+            (ID, CONSTRUCTION_ID, PROGRESS_DATE, PERCENT_COMPLETE, DESCRIPTION, STATUS,
+             CREATED_AT, CREATED_BY)
+        VALUES (#{id}, #{constructionId}, #{progressDate}, #{percentComplete},
+                #{description}, #{status}, CURRENT_TIMESTAMP, #{createdBy})
+    </insert>
+
+    <select id="findDynamicProgresses" parameterType="java.util.HashMap"
+            resultType="com.construction.dao.model.ConstructionProgress">
+        SELECT *
+        FROM CONSTRUCTION_PROGRESS p
+        <where>
+            <if test="constructionId != null">
+                AND p.CONSTRUCTION_ID = #{constructionId}
+            </if>
+            <if test="status != null">
+                AND p.STATUS = #{status}
+            </if>
+            <if test="fromDate != null">
+                AND p.PROGRESS_DATE &gt;= #{fromDate}
+            </if>
+            <if test="toDate != null">
+                AND p.PROGRESS_DATE &lt;= #{toDate}
+            </if>
+            <if test="id != null">
+                AND p.ID = #{id}
+            </if>
+        </where>
+        ORDER BY p.PROGRESS_DATE DESC, p.ID DESC
+    </select>
+
+    <select id="findRowNumberOfId" parameterType="java.util.HashMap" resultType="java.lang.Integer">
+        SELECT rn FROM (
+            SELECT p.ID, ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS rn
+            FROM CONSTRUCTION_PROGRESS p
+            <where>
+                <if test="constructionId != null">
+                    AND p.CONSTRUCTION_ID = #{constructionId}
+                </if>
+                <if test="status != null">
+                    AND p.STATUS = #{status}
+                </if>
+                <if test="fromDate != null">
+                    AND p.PROGRESS_DATE &gt;= #{fromDate}
+                </if>
+                <if test="toDate != null">
+                    AND p.PROGRESS_DATE &lt;= #{toDate}
+                </if>
+                <if test="id != null">
+                    AND p.ID = #{id}
+                </if>
+            </where>
+        ) ranked
+        WHERE ID = #{focusId}
+    </select>
+
+    <select id="countDynamicProgresses" parameterType="java.util.HashMap" resultType="Long">
+        SELECT count(*)
+        FROM CONSTRUCTION_PROGRESS p
+        <where>
+            <if test="constructionId != null">
+                AND p.CONSTRUCTION_ID = #{constructionId}
+            </if>
+            <if test="status != null">
+                AND p.STATUS = #{status}
+            </if>
+            <if test="fromDate != null">
+                AND p.PROGRESS_DATE &gt;= #{fromDate}
+            </if>
+            <if test="toDate != null">
+                AND p.PROGRESS_DATE &lt;= #{toDate}
+            </if>
+            <if test="id != null">
+                AND p.ID = #{id}
+            </if>
+        </where>
+    </select>
+
+    <select id="findByDynamicProgress" resultType="com.construction.dao.model.ConstructionProgress">
+        SELECT *
+        FROM CONSTRUCTION_PROGRESS p
+        WHERE p.ID = #{id}
+    </select>
+
+    <update id="updateProgress" parameterType="com.construction.dao.model.ConstructionProgress">
+        UPDATE CONSTRUCTION_PROGRESS
+        <set>
+            <if test="progressDate != null">
+                PROGRESS_DATE = #{progressDate, jdbcType=DATE},
+            </if>
+            <if test="percentComplete != null">
+                PERCENT_COMPLETE = #{percentComplete, jdbcType=NUMERIC},
+            </if>
+            <if test="description != null">
+                DESCRIPTION = #{description, jdbcType=VARCHAR},
+            </if>
+            <if test="status != null">
+                STATUS = #{status, jdbcType=VARCHAR},
+            </if>
+            <if test="updatedBy != null">
+                UPDATED_BY = #{updatedBy},
+            </if>
+            UPDATED_AT = CURRENT_TIMESTAMP
+        </set>
+        WHERE ID = #{id}
+    </update>
+
+</mapper>

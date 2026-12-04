@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.StaffMapper">
+
+    <resultMap id="StaffResultMap" type="com.construction.dao.model.Staff">
+        <id property="id" column="ID"/>
+        <result property="code" column="CODE"/>
+        <result property="fullName" column="FULL_NAME"/>
+        <result property="phone" column="PHONE"/>
+        <result property="email" column="EMAIL"/>
+        <result property="department" column="DEPARTMENT"/>
+        <result property="position" column="POSITION"/>
+        <result property="dateOfBirth" column="DATE_OF_BIRTH"/>
+        <result property="status" column="STATUS"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+        <result property="updatedBy" column="UPDATED_BY"/>
+    </resultMap>
+
+    <insert id="insertStaff" parameterType="com.construction.dao.model.Staff">
+        <selectKey keyProperty="id" resultType="long" order="BEFORE">
+            SELECT nextval('STAFF_SEQ')
+        </selectKey>
+        INSERT INTO STAFF
+            (ID, CODE, FULL_NAME, PHONE, EMAIL, DEPARTMENT, POSITION, DATE_OF_BIRTH,
+             IMAGE_ID, STATUS, CREATED_AT, CREATED_BY)
+        VALUES (#{id}, UPPER(#{code}), #{fullName}, #{phone}, #{email}, #{department},
+                #{position}, #{dateOfBirth}, #{imageId}, #{status}, CURRENT_TIMESTAMP, #{createdBy})
+    </insert>
+
+    <select id="findDynamicStaffs" parameterType="java.util.HashMap"
+            resultType="com.construction.dao.model.Staff">
+        SELECT *
+        FROM STAFF s
+        <where>
+            <if test="status != null">
+                AND s.STATUS = #{status}
+            </if>
+            <if test="code != null">
+                AND UPPER(s.CODE) = UPPER(#{code})
+            </if>
+            <if test="department != null">
+                AND UPPER(FN_UNACCENT(s.DEPARTMENT)) LIKE FN_UNACCENT(#{department})
+            </if>
+            <if test="keyword != null and keyword != ''">
+                <bind name="pattern" value="'%' + keyword.toUpperCase() + '%'"/>
+                AND (
+                    UPPER(FN_UNACCENT(s.CODE)) LIKE FN_UNACCENT(#{pattern})
+                    OR UPPER(FN_UNACCENT(s.FULL_NAME)) LIKE FN_UNACCENT(#{pattern})
+                    OR UPPER(FN_UNACCENT(s.PHONE)) LIKE FN_UNACCENT(#{pattern})
+                )
+            </if>
+            <if test="id != null">
+                AND s.ID = #{id}
+            </if>
+        </where>
+    </select>
+
+    <select id="findRowNumberOfId" parameterType="java.util.HashMap" resultType="java.lang.Integer">
+        SELECT rn FROM (
+            SELECT s.ID, ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS rn
+            FROM STAFF s
+            <where>
+                <if test="status != null">
+                    AND s.STATUS = #{status}
+                </if>
+                <if test="code != null">
+                    AND UPPER(s.CODE) = UPPER(#{code})
+                </if>
+                <if test="department != null">
+                    AND UPPER(FN_UNACCENT(s.DEPARTMENT)) LIKE FN_UNACCENT(#{department})
+                </if>
+                <if test="keyword != null and keyword != ''">
+                    <bind name="pattern" value="'%' + keyword.toUpperCase() + '%'"/>
+                    AND (
+                        UPPER(FN_UNACCENT(s.CODE)) LIKE FN_UNACCENT(#{pattern})
+                        OR UPPER(FN_UNACCENT(s.FULL_NAME)) LIKE FN_UNACCENT(#{pattern})
+                        OR UPPER(FN_UNACCENT(s.PHONE)) LIKE FN_UNACCENT(#{pattern})
+                    )
+                </if>
+                <if test="id != null">
+                    AND s.ID = #{id}
+                </if>
+            </where>
+        ) ranked
+        WHERE ID = #{focusId}
+    </select>
+
+    <select id="countDynamicStaffs" parameterType="java.util.HashMap" resultType="Long">
+        SELECT count(*)
+        FROM STAFF s
+        <where>
+            <if test="status != null">
+                AND s.STATUS = #{status}
+            </if>
+            <if test="code != null">
+                AND UPPER(s.CODE) = UPPER(#{code})
+            </if>
+            <if test="department != null">
+                AND UPPER(FN_UNACCENT(s.DEPARTMENT)) LIKE FN_UNACCENT(#{department})
+            </if>
+            <if test="keyword != null and keyword != ''">
+                <bind name="pattern" value="'%' + keyword.toUpperCase() + '%'"/>
+                AND (
+                    UPPER(FN_UNACCENT(s.CODE)) LIKE FN_UNACCENT(#{pattern})
+                    OR UPPER(FN_UNACCENT(s.FULL_NAME)) LIKE FN_UNACCENT(#{pattern})
+                    OR UPPER(FN_UNACCENT(s.PHONE)) LIKE FN_UNACCENT(#{pattern})
+                )
+            </if>
+            <if test="id != null">
+                AND s.ID = #{id}
+            </if>
+        </where>
+    </select>
+
+    <select id="findByDynamicStaff" resultType="com.construction.dao.model.Staff">
+        SELECT *
+        FROM STAFF s
+        WHERE s.ID = #{id}
+    </select>
+
+    <update id="updateStaff" parameterType="com.construction.dao.model.Staff">
+        UPDATE STAFF
+        <set>
+            <if test="fullName != null and fullName != ''">
+                FULL_NAME = #{fullName, jdbcType=VARCHAR},
+            </if>
+            <if test="phone != null">
+                PHONE = #{phone, jdbcType=VARCHAR},
+            </if>
+            <if test="email != null">
+                EMAIL = #{email, jdbcType=VARCHAR},
+            </if>
+            <if test="department != null">
+                DEPARTMENT = #{department, jdbcType=VARCHAR},
+            </if>
+            <if test="position != null">
+                POSITION = #{position, jdbcType=VARCHAR},
+            </if>
+            <if test="dateOfBirth != null">
+                DATE_OF_BIRTH = #{dateOfBirth, jdbcType=DATE},
+            </if>
+            <if test="clearImage != null and clearImage">
+                IMAGE_ID = NULL,
+            </if>
+            <if test="(clearImage == null or !clearImage) and imageId != null">
+                IMAGE_ID = #{imageId},
+            </if>
+            <if test="status != null">
+                STATUS = #{status, jdbcType=VARCHAR},
+            </if>
+            <if test="updatedBy != null">
+                UPDATED_BY = #{updatedBy},
+            </if>
+            UPDATED_AT = CURRENT_TIMESTAMP
+        </set>
+        WHERE ID = #{id}
+    </update>
+
+</mapper>

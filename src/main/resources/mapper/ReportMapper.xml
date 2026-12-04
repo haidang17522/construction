@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.ReportMapper">
+
+    <sql id="reportDateFilter">
+        <if test="fromDate != null">
+            AND ${dateColumn} &gt;= #{fromDate}
+        </if>
+        <if test="toDate != null">
+            AND ${dateColumn} &lt;= #{toDate}
+        </if>
+    </sql>
+
+    <select id="selectProgressSummary" resultType="java.util.HashMap">
+        SELECT
+            COUNT(*) AS totalConstructions,
+            SUM(CASE WHEN STATUS = 'ACTV' AND PROGRESS_PERCENT &lt; 100 THEN 1 ELSE 0 END) AS inProgressCount,
+            SUM(CASE WHEN PROGRESS_PERCENT &gt;= 100 THEN 1 ELSE 0 END) AS completedCount,
+            COALESCE(AVG(PROGRESS_PERCENT), 0) AS averageProgressPercent
+        FROM CONSTRUCTIONS
+        <where>
+            <if test="status != null">
+                AND STATUS = #{status}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectProgressItems" resultType="java.util.HashMap">
+        SELECT
+            CODE AS constructionCode,
+            NAME AS constructionName,
+            PROGRESS_PERCENT AS progressPercent,
+            STATUS AS status
+        FROM CONSTRUCTIONS
+        WHERE STATUS != 'DLTD'
+        ORDER BY PROGRESS_PERCENT DESC
+    </select>
+
+    <select id="selectCostSummary" resultType="java.util.HashMap">
+        SELECT
+            COALESCE(SUM(AMOUNT), 0) AS totalAmount,
+            COUNT(*) AS totalEntries
+        FROM CONSTRUCTION_COSTS c
+        <where>
+            <if test="constructionId != null">
+                AND c.CONSTRUCTION_ID = #{constructionId}
+            </if>
+            <if test="status != null">
+                AND c.STATUS = #{status}
+            </if>
+            <if test="fromDate != null">
+                AND c.COST_DATE &gt;= #{fromDate}
+            </if>
+            <if test="toDate != null">
+                AND c.COST_DATE &lt;= #{toDate}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectCostByType" resultType="java.util.HashMap">
+        SELECT
+            c.COST_TYPE AS costType,
+            COALESCE(SUM(c.AMOUNT), 0) AS totalAmount,
+            COUNT(*) AS entryCount
+        FROM CONSTRUCTION_COSTS c
+        <where>
+            <if test="constructionId != null">
+                AND c.CONSTRUCTION_ID = #{constructionId}
+            </if>
+            <if test="status != null">
+                AND c.STATUS = #{status}
+            </if>
+            <if test="fromDate != null">
+                AND c.COST_DATE &gt;= #{fromDate}
+            </if>
+            <if test="toDate != null">
+                AND c.COST_DATE &lt;= #{toDate}
+            </if>
+        </where>
+        GROUP BY c.COST_TYPE
+        ORDER BY totalAmount DESC
+    </select>
+
+    <select id="selectEquipmentSummary" resultType="java.util.HashMap">
+        SELECT
+            COUNT(*) AS totalEquipments,
+            COALESCE(SUM(QUANTITY), 0) AS totalQuantity
+        FROM EQUIPMENTS
+        <where>
+            <if test="status != null">
+                AND STATUS = #{status}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectEquipmentItems" resultType="java.util.HashMap">
+        SELECT
+            CODE AS code,
+            NAME AS name,
+            EQUIPMENT_TYPE AS equipmentType,
+            QUANTITY AS quantity,
+            STATUS AS status
+        FROM EQUIPMENTS
+        WHERE STATUS != 'DLTD'
+        ORDER BY CODE
+    </select>
+
+    <select id="selectLaborSummary" resultType="java.util.HashMap">
+        SELECT
+            (SELECT COUNT(*) FROM STAFF WHERE STATUS = 'ACTV') AS totalStaff,
+            COUNT(*) AS totalAttendanceRecords,
+            SUM(CASE WHEN a.STATUS = 'PRESENT' THEN 1 ELSE 0 END) AS presentCount,
+            SUM(CASE WHEN a.STATUS = 'ABSENT' THEN 1 ELSE 0 END) AS absentCount,
+            SUM(CASE WHEN a.STATUS = 'LATE' THEN 1 ELSE 0 END) AS lateCount,
+            SUM(CASE WHEN a.STATUS = 'LEAVE' THEN 1 ELSE 0 END) AS leaveCount,
+            CASE WHEN COUNT(*) > 0
+                 THEN ROUND(SUM(CASE WHEN a.STATUS IN ('PRESENT', 'LATE') THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2)
+                 ELSE 0 END AS attendanceRate
+        FROM STAFF_ATTENDANCE a
+        <where>
+            <if test="fromDate != null">
+                AND a.WORK_DATE &gt;= #{fromDate}
+            </if>
+            <if test="toDate != null">
+                AND a.WORK_DATE &lt;= #{toDate}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectLaborItems" resultType="java.util.HashMap">
+        SELECT
+            s.CODE AS staffCode,
+            s.FULL_NAME AS staffName,
+            SUM(CASE WHEN a.STATUS = 'PRESENT' THEN 1 ELSE 0 END) AS presentDays,
+            SUM(CASE WHEN a.STATUS = 'ABSENT' THEN 1 ELSE 0 END) AS absentDays,
+            SUM(CASE WHEN a.STATUS = 'LATE' THEN 1 ELSE 0 END) AS lateDays,
+            SUM(CASE WHEN a.STATUS = 'LEAVE' THEN 1 ELSE 0 END) AS leaveDays
+        FROM STAFF_ATTENDANCE a
+        JOIN STAFF s ON s.ID = a.STAFF_ID
+        <where>
+            <if test="fromDate != null">
+                AND a.WORK_DATE &gt;= #{fromDate}
+            </if>
+            <if test="toDate != null">
+                AND a.WORK_DATE &lt;= #{toDate}
+            </if>
+        </where>
+        GROUP BY s.ID, s.CODE, s.FULL_NAME
+        ORDER BY s.CODE
+    </select>
+
+    <select id="selectQualitySummary" resultType="java.util.HashMap">
+        SELECT
+            COUNT(*) AS totalInspections,
+            SUM(CASE WHEN q.RESULT = 'PASS' THEN 1 ELSE 0 END) AS passCount,
+            SUM(CASE WHEN q.RESULT = 'FAIL' THEN 1 ELSE 0 END) AS failCount,
+            SUM(CASE WHEN q.RESULT = 'WARNING' THEN 1 ELSE 0 END) AS warningCount,
+            CASE WHEN COUNT(*) > 0
+                 THEN ROUND(SUM(CASE WHEN q.RESULT = 'PASS' THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2)
+                 ELSE 0 END AS passRate
+        FROM QUALITY_INSPECTIONS q
+        <where>
+            <if test="constructionId != null">
+                AND q.CONSTRUCTION_ID = #{constructionId}
+            </if>
+            <if test="status != null">
+                AND q.STATUS = #{status}
+            </if>
+            <if test="fromDate != null">
+                AND q.INSPECTION_DATE &gt;= #{fromDate}
+            </if>
+            <if test="toDate != null">
+                AND q.INSPECTION_DATE &lt;= #{toDate}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectQualityItems" resultType="java.util.HashMap">
+        SELECT
+            c.CODE AS constructionCode,
+            c.NAME AS constructionName,
+            SUM(CASE WHEN q.RESULT = 'PASS' THEN 1 ELSE 0 END) AS passCount,
+            SUM(CASE WHEN q.RESULT = 'FAIL' THEN 1 ELSE 0 END) AS failCount,
+            SUM(CASE WHEN q.RESULT = 'WARNING' THEN 1 ELSE 0 END) AS warningCount
+        FROM QUALITY_INSPECTIONS q
+        JOIN CONSTRUCTIONS c ON c.ID = q.CONSTRUCTION_ID
+        <where>
+            <if test="constructionId != null">
+                AND q.CONSTRUCTION_ID = #{constructionId}
+            </if>
+            <if test="status != null">
+                AND q.STATUS = #{status}
+            </if>
+            <if test="fromDate != null">
+                AND q.INSPECTION_DATE &gt;= #{fromDate}
+            </if>
+            <if test="toDate != null">
+                AND q.INSPECTION_DATE &lt;= #{toDate}
+            </if>
+        </where>
+        GROUP BY c.ID, c.CODE, c.NAME
+        ORDER BY c.CODE
+    </select>
+
+</mapper>

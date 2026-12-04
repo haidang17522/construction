@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.QualityInspectionMapper">
+
+    <resultMap id="QualityResultMap" type="com.construction.dao.model.QualityInspection">
+        <id property="id" column="ID"/>
+        <result property="constructionId" column="CONSTRUCTION_ID"/>
+        <result property="inspectionDate" column="INSPECTION_DATE"/>
+        <result property="inspectorName" column="INSPECTOR_NAME"/>
+        <result property="result" column="RESULT"/>
+        <result property="notes" column="NOTES"/>
+        <result property="status" column="STATUS"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+        <result property="updatedBy" column="UPDATED_BY"/>
+    </resultMap>
+
+    <insert id="insertInspection" parameterType="com.construction.dao.model.QualityInspection">
+        <selectKey keyProperty="id" resultType="long" order="BEFORE">
+            SELECT nextval('QUALITY_INSPECTIONS_SEQ')
+        </selectKey>
+        INSERT INTO QUALITY_INSPECTIONS
+            (ID, CONSTRUCTION_ID, INSPECTION_DATE, INSPECTOR_NAME, RESULT, NOTES, STATUS,
+             CREATED_AT, CREATED_BY)
+        VALUES (#{id}, #{constructionId}, #{inspectionDate}, #{inspectorName}, #{result},
+                #{notes}, #{status}, CURRENT_TIMESTAMP, #{createdBy})
+    </insert>
+
+    <select id="findDynamicInspections" parameterType="java.util.HashMap"
+            resultType="com.construction.dao.model.QualityInspection">
+        SELECT *
+        FROM QUALITY_INSPECTIONS q
+        <where>
+            <if test="constructionId != null">
+                AND q.CONSTRUCTION_ID = #{constructionId}
+            </if>
+            <if test="result != null">
+                AND q.RESULT = #{result}
+            </if>
+            <if test="status != null">
+                AND q.STATUS = #{status}
+            </if>
+            <if test="fromDate != null">
+                AND q.INSPECTION_DATE &gt;= #{fromDate}
+            </if>
+            <if test="toDate != null">
+                AND q.INSPECTION_DATE &lt;= #{toDate}
+            </if>
+            <if test="id != null">
+                AND q.ID = #{id}
+            </if>
+        </where>
+        ORDER BY q.INSPECTION_DATE DESC, q.ID DESC
+    </select>
+
+    <select id="findRowNumberOfId" parameterType="java.util.HashMap" resultType="java.lang.Integer">
+        SELECT rn FROM (
+            SELECT q.ID, ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS rn
+            FROM QUALITY_INSPECTIONS q
+            <where>
+                <if test="constructionId != null">
+                    AND q.CONSTRUCTION_ID = #{constructionId}
+                </if>
+                <if test="result != null">
+                    AND q.RESULT = #{result}
+                </if>
+                <if test="status != null">
+                    AND q.STATUS = #{status}
+                </if>
+                <if test="fromDate != null">
+                    AND q.INSPECTION_DATE &gt;= #{fromDate}
+                </if>
+                <if test="toDate != null">
+                    AND q.INSPECTION_DATE &lt;= #{toDate}
+                </if>
+                <if test="id != null">
+                    AND q.ID = #{id}
+                </if>
+            </where>
+        ) ranked
+        WHERE ID = #{focusId}
+    </select>
+
+    <select id="countDynamicInspections" parameterType="java.util.HashMap" resultType="Long">
+        SELECT count(*)
+        FROM QUALITY_INSPECTIONS q
+        <where>
+            <if test="constructionId != null">
+                AND q.CONSTRUCTION_ID = #{constructionId}
+            </if>
+            <if test="result != null">
+                AND q.RESULT = #{result}
+            </if>
+            <if test="status != null">
+                AND q.STATUS = #{status}
+            </if>
+            <if test="fromDate != null">
+                AND q.INSPECTION_DATE &gt;= #{fromDate}
+            </if>
+            <if test="toDate != null">
+                AND q.INSPECTION_DATE &lt;= #{toDate}
+            </if>
+            <if test="id != null">
+                AND q.ID = #{id}
+            </if>
+        </where>
+    </select>
+
+    <select id="findByDynamicInspection" resultType="com.construction.dao.model.QualityInspection">
+        SELECT *
+        FROM QUALITY_INSPECTIONS q
+        WHERE q.ID = #{id}
+    </select>
+
+    <update id="updateInspection" parameterType="com.construction.dao.model.QualityInspection">
+        UPDATE QUALITY_INSPECTIONS
+        <set>
+            <if test="inspectionDate != null">
+                INSPECTION_DATE = #{inspectionDate, jdbcType=DATE},
+            </if>
+            <if test="inspectorName != null">
+                INSPECTOR_NAME = #{inspectorName, jdbcType=VARCHAR},
+            </if>
+            <if test="result != null">
+                RESULT = #{result, jdbcType=VARCHAR},
+            </if>
+            <if test="notes != null">
+                NOTES = #{notes, jdbcType=VARCHAR},
+            </if>
+            <if test="status != null">
+                STATUS = #{status, jdbcType=VARCHAR},
+            </if>
+            <if test="updatedBy != null">
+                UPDATED_BY = #{updatedBy},
+            </if>
+            UPDATED_AT = CURRENT_TIMESTAMP
+        </set>
+        WHERE ID = #{id}
+    </update>
+
+</mapper>

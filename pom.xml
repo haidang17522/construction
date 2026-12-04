@@ -235,7 +235,22 @@
       <groupId>org.apache.commons</groupId>
       <artifactId>commons-text</artifactId>
       <version>1.15.0</version>
-    </dependency><!-- amazon secrets key -->
+    </dependency>
+    <dependency>
+    <groupId>com.cloudinary</groupId>
+    <artifactId>cloudinary-http5</artifactId>
+    <version>2.0.0</version>
+    </dependency>
+    <dependency>
+        <groupId>com.cloudinary</groupId>
+        <artifactId>cloudinary-taglib</artifactId>
+        <version>2.0.0</version>
+    </dependency>
+    <dependency>
+        <groupId>io.github.cdimascio</groupId>
+        <artifactId>dotenv-java</artifactId>
+        <version>2.2.4</version>
+    </dependency>
   </dependencies>
   <dependencyManagement>
     <dependencies><!-- Security pin: CVE-2025-48734 -->
@@ -297,7 +312,7 @@
           </execution>
         </executions>
         <configuration>
-          <mainClass>com.seatech.cmp.mgmtservice.MgmtApplication</mainClass>
+          <mainClass>com.construction.ConstructionApplication</mainClass>
         </configuration>
       </plugin>
       <plugin>
@@ -339,7 +354,7 @@
             <manifest>
               <addClasspath>true</addClasspath>
               <classpathPrefix>lib/</classpathPrefix>
-              <mainClass>com.seatech.cmp.mgmtservice.MgmtApplication</mainClass>
+              <mainClass>com.construction.ConstructionApplication</mainClass>
             </manifest>
           </archive>
         </configuration>

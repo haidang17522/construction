@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.ConstructionMapper">
+
+    <resultMap id="ConstructionResultMap" type="com.construction.dao.model.Construction">
+        <id property="id" column="ID"/>
+        <result property="code" column="CODE"/>
+        <result property="name" column="NAME"/>
+        <result property="address" column="ADDRESS"/>
+        <result property="startDate" column="START_DATE"/>
+        <result property="endDate" column="END_DATE"/>
+        <result property="budget" column="BUDGET"/>
+        <result property="progressPercent" column="PROGRESS_PERCENT"/>
+        <result property="description" column="DESCRIPTION"/>
+        <result property="status" column="STATUS"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+        <result property="updatedBy" column="UPDATED_BY"/>
+    </resultMap>
+
+    <insert id="insertConstruction" parameterType="com.construction.dao.model.Construction">
+        <selectKey keyProperty="id" resultType="long" order="BEFORE">
+            SELECT nextval('CONSTRUCTIONS_SEQ')
+        </selectKey>
+        INSERT INTO CONSTRUCTIONS
+            (ID, CODE, NAME, ADDRESS, START_DATE, END_DATE, BUDGET, PROGRESS_PERCENT,
+             DESCRIPTION, IMAGE_ID, STATUS, CREATED_AT, CREATED_BY)
+        VALUES (#{id}, UPPER(#{code}), #{name}, #{address}, #{startDate}, #{endDate},
+                #{budget}, #{progressPercent}, #{description}, #{imageId}, #{status},
+                CURRENT_TIMESTAMP, #{createdBy})
+    </insert>
+
+    <select id="findDynamicConstructions" parameterType="java.util.HashMap"
+            resultType="com.construction.dao.model.Construction">
+        SELECT *
+        FROM CONSTRUCTIONS c
+        <where>
+            <if test="status != null">
+                AND c.STATUS = #{status}
+            </if>
+            <if test="code != null">
+                AND UPPER(c.CODE) = UPPER(#{code})
+            </if>
+            <if test="keyword != null and keyword != ''">
+                <bind name="pattern" value="'%' + keyword.toUpperCase() + '%'"/>
+                AND (
+                    UPPER(FN_UNACCENT(c.CODE)) LIKE FN_UNACCENT(#{pattern})
+                    OR UPPER(FN_UNACCENT(c.NAME)) LIKE FN_UNACCENT(#{pattern})
+                )
+            </if>
+            <if test="id != null">
+                AND c.ID = #{id}
+            </if>
+        </where>
+    </select>
+
+    <select id="findRowNumberOfId" parameterType="java.util.HashMap" resultType="java.lang.Integer">
+        SELECT rn FROM (
+            SELECT c.ID, ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS rn
+            FROM CONSTRUCTIONS c
+            <where>
+                <if test="status != null">
+                    AND c.STATUS = #{status}
+                </if>
+                <if test="code != null">
+                    AND UPPER(c.CODE) = UPPER(#{code})
+                </if>
+                <if test="keyword != null and keyword != ''">
+                    <bind name="pattern" value="'%' + keyword.toUpperCase() + '%'"/>
+                    AND (
+                        UPPER(FN_UNACCENT(c.CODE)) LIKE FN_UNACCENT(#{pattern})
+                        OR UPPER(FN_UNACCENT(c.NAME)) LIKE FN_UNACCENT(#{pattern})
+                    )
+                </if>
+                <if test="id != null">
+                    AND c.ID = #{id}
+                </if>
+            </where>
+        ) ranked
+        WHERE ID = #{focusId}
+    </select>
+
+    <select id="countDynamicConstructions" parameterType="java.util.HashMap" resultType="Long">
+        SELECT count(*)
+        FROM CONSTRUCTIONS c
+        <where>
+            <if test="status != null">
+                AND c.STATUS = #{status}
+            </if>
+            <if test="code != null">
+                AND UPPER(c.CODE) = UPPER(#{code})
+            </if>
+            <if test="keyword != null and keyword != ''">
+                <bind name="pattern" value="'%' + keyword.toUpperCase() + '%'"/>
+                AND (
+                    UPPER(FN_UNACCENT(c.CODE)) LIKE FN_UNACCENT(#{pattern})
+                    OR UPPER(FN_UNACCENT(c.NAME)) LIKE FN_UNACCENT(#{pattern})
+                )
+            </if>
+            <if test="id != null">
+                AND c.ID = #{id}
+            </if>
+        </where>
+    </select>
+
+    <select id="findByDynamicConstruction" resultType="com.construction.dao.model.Construction">
+        SELECT *
+        FROM CONSTRUCTIONS c
+        WHERE c.ID = #{id}
+    </select>
+
+    <update id="updateConstruction" parameterType="com.construction.dao.model.Construction">
+        UPDATE CONSTRUCTIONS
+        <set>
+            <if test="name != null and name != ''">
+                NAME = #{name, jdbcType=VARCHAR},
+            </if>
+            <if test="address != null">
+                ADDRESS = #{address, jdbcType=VARCHAR},
+            </if>
+            <if test="startDate != null">
+                START_DATE = #{startDate, jdbcType=DATE},
+            </if>
+            <if test="endDate != null">
+                END_DATE = #{endDate, jdbcType=DATE},
+            </if>
+            <if test="budget != null">
+                BUDGET = #{budget, jdbcType=NUMERIC},
+            </if>
+            <if test="progressPercent != null">
+                PROGRESS_PERCENT = #{progressPercent, jdbcType=NUMERIC},
+            </if>
+            <if test="description != null">
+                DESCRIPTION = #{description, jdbcType=VARCHAR},
+            </if>
+            <if test="clearImage != null and clearImage">
+                IMAGE_ID = NULL,
+            </if>
+            <if test="(clearImage == null or !clearImage) and imageId != null">
+                IMAGE_ID = #{imageId},
+            </if>
+            <if test="status != null">
+                STATUS = #{status, jdbcType=VARCHAR},
+            </if>
+            <if test="updatedBy != null">
+                UPDATED_BY = #{updatedBy},
+            </if>
+            UPDATED_AT = CURRENT_TIMESTAMP
+        </set>
+        WHERE ID = #{id}
+    </update>
+
+</mapper>

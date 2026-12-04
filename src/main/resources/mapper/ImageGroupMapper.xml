@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.ImageGroupMapper">
+
+    <resultMap id="ImageGroupResultMap" type="com.construction.dao.model.ImageGroup">
+        <id property="id" column="ID"/>
+        <result property="code" column="CODE"/>
+        <result property="name" column="NAME"/>
+        <result property="description" column="DESCRIPTION"/>
+        <result property="status" column="STATUS"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+        <result property="updatedBy" column="UPDATED_BY"/>
+    </resultMap>
+
+    <insert id="insertImageGroup" parameterType="com.construction.dao.model.ImageGroup">
+        <selectKey keyProperty="id" resultType="long" order="BEFORE">
+            SELECT nextval('IMAGE_GROUPS_SEQ')
+        </selectKey>
+        INSERT INTO IMAGE_GROUPS
+            (ID, CODE, NAME, DESCRIPTION, STATUS, CREATED_AT, CREATED_BY)
+        VALUES (#{id}, UPPER(#{code}), #{name}, #{description}, #{status},
+                CURRENT_TIMESTAMP, #{createdBy})
+    </insert>
+
+    <select id="findDynamicImageGroups" parameterType="java.util.HashMap"
+            resultMap="ImageGroupResultMap">
+        SELECT *
+        FROM IMAGE_GROUPS g
+        <where>
+            <if test="status != null">
+                AND g.STATUS = #{status}
+            </if>
+            <if test="code != null and code != ''">
+                AND UPPER(g.CODE) = UPPER(#{code})
+            </if>
+            <if test="keyword != null and keyword != ''">
+                <bind name="pattern" value="'%' + keyword.toUpperCase() + '%'"/>
+                AND (
+                    UPPER(g.CODE) LIKE #{pattern}
+                    OR UPPER(g.NAME) LIKE #{pattern}
+                )
+            </if>
+            <if test="id != null">
+                AND g.ID = #{id}
+            </if>
+        </where>
+    </select>
+
+    <select id="findByDynamicImageGroup" resultMap="ImageGroupResultMap">
+        SELECT *
+        FROM IMAGE_GROUPS g
+        WHERE g.ID = #{id}
+    </select>
+
+    <select id="countDynamicImageGroups" parameterType="java.util.HashMap" resultType="Long">
+        SELECT count(*)
+        FROM IMAGE_GROUPS g
+        <where>
+            <if test="status != null">
+                AND g.STATUS = #{status}
+            </if>
+            <if test="code != null and code != ''">
+                AND UPPER(g.CODE) = UPPER(#{code})
+            </if>
+            <if test="id != null">
+                AND g.ID = #{id}
+            </if>
+        </where>
+    </select>
+
+    <update id="updateImageGroup" parameterType="com.construction.dao.model.ImageGroup">
+        UPDATE IMAGE_GROUPS
+        <set>
+            <if test="name != null and name != ''">
+                NAME = #{name, jdbcType=VARCHAR},
+            </if>
+            <if test="description != null">
+                DESCRIPTION = #{description, jdbcType=VARCHAR},
+            </if>
+            <if test="status != null">
+                STATUS = #{status, jdbcType=VARCHAR},
+            </if>
+            <if test="updatedBy != null">
+                UPDATED_BY = #{updatedBy},
+            </if>
+            UPDATED_AT = CURRENT_TIMESTAMP
+        </set>
+        WHERE ID = #{id}
+    </update>
+
+    <delete id="deleteImageGroup">
+        DELETE FROM IMAGE_GROUPS WHERE ID = #{id}
+    </delete>
+
+</mapper>

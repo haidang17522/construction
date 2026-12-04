@@ -42,6 +42,11 @@ app:
   format:
     format-date-time: ${FORMAT_DATE_TIME:dd/MM/yyyy HH:mm:ss}
     format-date: ${FORMAT_DATE:dd/MM/yyyy}
+  cloudinary:
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+    api-key: ${CLOUDINARY_API_KEY:}
+    api-secret: ${CLOUDINARY_API_SECRET:}
+    folder: ${CLOUDINARY_FOLDER:construction}
 springdoc:
   show-actuator: true
   swagger-ui:

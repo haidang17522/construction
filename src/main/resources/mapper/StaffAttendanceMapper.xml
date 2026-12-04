@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.StaffAttendanceMapper">
+
+    <resultMap id="AttendanceResultMap" type="com.construction.dao.model.StaffAttendance">
+        <id property="id" column="ID"/>
+        <result property="staffId" column="STAFF_ID"/>
+        <result property="workDate" column="WORK_DATE"/>
+        <result property="checkIn" column="CHECK_IN"/>
+        <result property="checkOut" column="CHECK_OUT"/>
+        <result property="status" column="STATUS"/>
+        <result property="note" column="NOTE"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+        <result property="updatedBy" column="UPDATED_BY"/>
+    </resultMap>
+
+    <insert id="insertAttendance" parameterType="com.construction.dao.model.StaffAttendance">
+        <selectKey keyProperty="id" resultType="long" order="BEFORE">
+            SELECT nextval('STAFF_ATTENDANCE_SEQ')
+        </selectKey>
+        INSERT INTO STAFF_ATTENDANCE
+            (ID, STAFF_ID, WORK_DATE, CHECK_IN, CHECK_OUT, STATUS, NOTE,
+             CREATED_AT, CREATED_BY)
+        VALUES (#{id}, #{staffId}, #{workDate}, #{checkIn}, #{checkOut}, #{status},
+                #{note}, CURRENT_TIMESTAMP, #{createdBy})
+    </insert>
+
+    <select id="findDynamicAttendances" parameterType="java.util.HashMap"
+            resultType="com.construction.dao.model.StaffAttendance">
+        SELECT *
+        FROM STAFF_ATTENDANCE a
+        <where>
+            <if test="staffId != null">
+                AND a.STAFF_ID = #{staffId}
+            </if>
+            <if test="status != null">
+                AND a.STATUS = #{status}
+            </if>
+            <if test="fromDate != null">
+                AND a.WORK_DATE &gt;= #{fromDate}
+            </if>
+            <if test="toDate != null">
+                AND a.WORK_DATE &lt;= #{toDate}
+            </if>
+            <if test="id != null">
+                AND a.ID = #{id}
+            </if>
+        </where>
+        ORDER BY a.WORK_DATE DESC, a.ID DESC
+    </select>
+
+    <select id="findRowNumberOfId" parameterType="java.util.HashMap" resultType="java.lang.Integer">
+        SELECT rn FROM (
+            SELECT a.ID, ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS rn
+            FROM STAFF_ATTENDANCE a
+            <where>
+                <if test="staffId != null">
+                    AND a.STAFF_ID = #{staffId}
+                </if>
+                <if test="status != null">
+                    AND a.STATUS = #{status}
+                </if>
+                <if test="fromDate != null">
+                    AND a.WORK_DATE &gt;= #{fromDate}
+                </if>
+                <if test="toDate != null">
+                    AND a.WORK_DATE &lt;= #{toDate}
+                </if>
+                <if test="id != null">
+                    AND a.ID = #{id}
+                </if>
+            </where>
+        ) ranked
+        WHERE ID = #{focusId}
+    </select>
+
+    <select id="countDynamicAttendances" parameterType="java.util.HashMap" resultType="Long">
+        SELECT count(*)
+        FROM STAFF_ATTENDANCE a
+        <where>
+            <if test="staffId != null">
+                AND a.STAFF_ID = #{staffId}
+            </if>
+            <if test="status != null">
+                AND a.STATUS = #{status}
+            </if>
+            <if test="fromDate != null">
+                AND a.WORK_DATE &gt;= #{fromDate}
+            </if>
+            <if test="toDate != null">
+                AND a.WORK_DATE &lt;= #{toDate}
+            </if>
+            <if test="id != null">
+                AND a.ID = #{id}
+            </if>
+        </where>
+    </select>
+
+    <select id="findByDynamicAttendance" resultType="com.construction.dao.model.StaffAttendance">
+        SELECT *
+        FROM STAFF_ATTENDANCE a
+        WHERE a.ID = #{id}
+    </select>
+
+    <update id="updateAttendance" parameterType="com.construction.dao.model.StaffAttendance">
+        UPDATE STAFF_ATTENDANCE
+        <set>
+            <if test="checkIn != null">
+                CHECK_IN = #{checkIn, jdbcType=TIME},
+            </if>
+            <if test="checkOut != null">
+                CHECK_OUT = #{checkOut, jdbcType=TIME},
+            </if>
+            <if test="status != null">
+                STATUS = #{status, jdbcType=VARCHAR},
+            </if>
+            <if test="note != null">
+                NOTE = #{note, jdbcType=VARCHAR},
+            </if>
+            <if test="updatedBy != null">
+                UPDATED_BY = #{updatedBy},
+            </if>
+            UPDATED_AT = CURRENT_TIMESTAMP
+        </set>
+        WHERE ID = #{id}
+    </update>
+
+</mapper>

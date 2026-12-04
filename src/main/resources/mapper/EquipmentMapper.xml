@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.EquipmentMapper">
+
+    <resultMap id="EquipmentResultMap" type="com.construction.dao.model.Equipment">
+        <id property="id" column="ID"/>
+        <result property="code" column="CODE"/>
+        <result property="name" column="NAME"/>
+        <result property="equipmentType" column="EQUIPMENT_TYPE"/>
+        <result property="quantity" column="QUANTITY"/>
+        <result property="status" column="STATUS"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+        <result property="updatedBy" column="UPDATED_BY"/>
+    </resultMap>
+
+    <insert id="insertEquipment" parameterType="com.construction.dao.model.Equipment">
+        <selectKey keyProperty="id" resultType="long" order="BEFORE">
+            SELECT nextval('EQUIPMENTS_SEQ')
+        </selectKey>
+        INSERT INTO EQUIPMENTS
+            (ID, CODE, NAME, EQUIPMENT_TYPE, QUANTITY, IMAGE_ID, STATUS, CREATED_AT, CREATED_BY)
+        VALUES (#{id}, UPPER(#{code}), #{name}, #{equipmentType}, #{quantity},
+                #{imageId}, #{status}, CURRENT_TIMESTAMP, #{createdBy})
+    </insert>
+
+    <select id="findDynamicEquipments" parameterType="java.util.HashMap"
+            resultType="com.construction.dao.model.Equipment">
+        SELECT *
+        FROM EQUIPMENTS e
+        <where>
+            <if test="status != null">
+                AND e.STATUS = #{status}
+            </if>
+            <if test="code != null">
+                AND UPPER(e.CODE) = UPPER(#{code})
+            </if>
+            <if test="equipmentType != null">
+                AND UPPER(FN_UNACCENT(e.EQUIPMENT_TYPE)) LIKE FN_UNACCENT(#{equipmentType})
+            </if>
+            <if test="keyword != null and keyword != ''">
+                <bind name="pattern" value="'%' + keyword.toUpperCase() + '%'"/>
+                AND (
+                    UPPER(FN_UNACCENT(e.CODE)) LIKE FN_UNACCENT(#{pattern})
+                    OR UPPER(FN_UNACCENT(e.NAME)) LIKE FN_UNACCENT(#{pattern})
+                )
+            </if>
+            <if test="id != null">
+                AND e.ID = #{id}
+            </if>
+        </where>
+    </select>
+
+    <select id="findRowNumberOfId" parameterType="java.util.HashMap" resultType="java.lang.Integer">
+        SELECT rn FROM (
+            SELECT e.ID, ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS rn
+            FROM EQUIPMENTS e
+            <where>
+                <if test="status != null">
+                    AND e.STATUS = #{status}
+                </if>
+                <if test="code != null">
+                    AND UPPER(e.CODE) = UPPER(#{code})
+                </if>
+                <if test="equipmentType != null">
+                    AND UPPER(FN_UNACCENT(e.EQUIPMENT_TYPE)) LIKE FN_UNACCENT(#{equipmentType})
+                </if>
+                <if test="keyword != null and keyword != ''">
+                    <bind name="pattern" value="'%' + keyword.toUpperCase() + '%'"/>
+                    AND (
+                        UPPER(FN_UNACCENT(e.CODE)) LIKE FN_UNACCENT(#{pattern})
+                        OR UPPER(FN_UNACCENT(e.NAME)) LIKE FN_UNACCENT(#{pattern})
+                    )
+                </if>
+                <if test="id != null">
+                    AND e.ID = #{id}
+                </if>
+            </where>
+        ) ranked
+        WHERE ID = #{focusId}
+    </select>
+
+    <select id="countDynamicEquipments" parameterType="java.util.HashMap" resultType="Long">
+        SELECT count(*)
+        FROM EQUIPMENTS e
+        <where>
+            <if test="status != null">
+                AND e.STATUS = #{status}
+            </if>
+            <if test="code != null">
+                AND UPPER(e.CODE) = UPPER(#{code})
+            </if>
+            <if test="equipmentType != null">
+                AND UPPER(FN_UNACCENT(e.EQUIPMENT_TYPE)) LIKE FN_UNACCENT(#{equipmentType})
+            </if>
+            <if test="keyword != null and keyword != ''">
+                <bind name="pattern" value="'%' + keyword.toUpperCase() + '%'"/>
+                AND (
+                    UPPER(FN_UNACCENT(e.CODE)) LIKE FN_UNACCENT(#{pattern})
+                    OR UPPER(FN_UNACCENT(e.NAME)) LIKE FN_UNACCENT(#{pattern})
+                )
+            </if>
+            <if test="id != null">
+                AND e.ID = #{id}
+            </if>
+        </where>
+    </select>
+
+    <select id="findByDynamicEquipment" resultType="com.construction.dao.model.Equipment">
+        SELECT *
+        FROM EQUIPMENTS e
+        WHERE e.ID = #{id}
+    </select>
+
+    <update id="updateEquipment" parameterType="com.construction.dao.model.Equipment">
+        UPDATE EQUIPMENTS
+        <set>
+            <if test="name != null and name != ''">
+                NAME = #{name, jdbcType=VARCHAR},
+            </if>
+            <if test="equipmentType != null">
+                EQUIPMENT_TYPE = #{equipmentType, jdbcType=VARCHAR},
+            </if>
+            <if test="quantity != null">
+                QUANTITY = #{quantity, jdbcType=INTEGER},
+            </if>
+            <if test="clearImage != null and clearImage">
+                IMAGE_ID = NULL,
+            </if>
+            <if test="(clearImage == null or !clearImage) and imageId != null">
+                IMAGE_ID = #{imageId},
+            </if>
+            <if test="status != null">
+                STATUS = #{status, jdbcType=VARCHAR},
+            </if>
+            <if test="updatedBy != null">
+                UPDATED_BY = #{updatedBy},
+            </if>
+            UPDATED_AT = CURRENT_TIMESTAMP
+        </set>
+        WHERE ID = #{id}
+    </update>
+
+</mapper>

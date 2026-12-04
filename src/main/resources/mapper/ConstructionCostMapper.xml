@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.ConstructionCostMapper">
+
+    <resultMap id="CostResultMap" type="com.construction.dao.model.ConstructionCost">
+        <id property="id" column="ID"/>
+        <result property="constructionId" column="CONSTRUCTION_ID"/>
+        <result property="costDate" column="COST_DATE"/>
+        <result property="costType" column="COST_TYPE"/>
+        <result property="amount" column="AMOUNT"/>
+        <result property="description" column="DESCRIPTION"/>
+        <result property="status" column="STATUS"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+        <result property="updatedBy" column="UPDATED_BY"/>
+    </resultMap>
+
+    <insert id="insertCost" parameterType="com.construction.dao.model.ConstructionCost">
+        <selectKey keyProperty="id" resultType="long" order="BEFORE">
+            SELECT nextval('CONSTRUCTION_COSTS_SEQ')
+        </selectKey>
+        INSERT INTO CONSTRUCTION_COSTS
+            (ID, CONSTRUCTION_ID, COST_DATE, COST_TYPE, AMOUNT, DESCRIPTION, STATUS,
+             CREATED_AT, CREATED_BY)
+        VALUES (#{id}, #{constructionId}, #{costDate}, #{costType}, #{amount},
+                #{description}, #{status}, CURRENT_TIMESTAMP, #{createdBy})
+    </insert>
+
+    <select id="findDynamicCosts" parameterType="java.util.HashMap"
+            resultType="com.construction.dao.model.ConstructionCost">
+        SELECT *
+        FROM CONSTRUCTION_COSTS c
+        <where>
+            <if test="constructionId != null">
+                AND c.CONSTRUCTION_ID = #{constructionId}
+            </if>
+            <if test="costType != null">
+                AND c.COST_TYPE = #{costType}
+            </if>
+            <if test="status != null">
+                AND c.STATUS = #{status}
+            </if>
+            <if test="fromDate != null">
+                AND c.COST_DATE &gt;= #{fromDate}
+            </if>
+            <if test="toDate != null">
+                AND c.COST_DATE &lt;= #{toDate}
+            </if>
+            <if test="id != null">
+                AND c.ID = #{id}
+            </if>
+        </where>
+        ORDER BY c.COST_DATE DESC, c.ID DESC
+    </select>
+
+    <select id="findRowNumberOfId" parameterType="java.util.HashMap" resultType="java.lang.Integer">
+        SELECT rn FROM (
+            SELECT c.ID, ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS rn
+            FROM CONSTRUCTION_COSTS c
+            <where>
+                <if test="constructionId != null">
+                    AND c.CONSTRUCTION_ID = #{constructionId}
+                </if>
+                <if test="costType != null">
+                    AND c.COST_TYPE = #{costType}
+                </if>
+                <if test="status != null">
+                    AND c.STATUS = #{status}
+                </if>
+                <if test="fromDate != null">
+                    AND c.COST_DATE &gt;= #{fromDate}
+                </if>
+                <if test="toDate != null">
+                    AND c.COST_DATE &lt;= #{toDate}
+                </if>
+                <if test="id != null">
+                    AND c.ID = #{id}
+                </if>
+            </where>
+        ) ranked
+        WHERE ID = #{focusId}
+    </select>
+
+    <select id="countDynamicCosts" parameterType="java.util.HashMap" resultType="Long">
+        SELECT count(*)
+        FROM CONSTRUCTION_COSTS c
+        <where>
+            <if test="constructionId != null">
+                AND c.CONSTRUCTION_ID = #{constructionId}
+            </if>
+            <if test="costType != null">
+                AND c.COST_TYPE = #{costType}
+            </if>
+            <if test="status != null">
+                AND c.STATUS = #{status}
+            </if>
+            <if test="fromDate != null">
+                AND c.COST_DATE &gt;= #{fromDate}
+            </if>
+            <if test="toDate != null">
+                AND c.COST_DATE &lt;= #{toDate}
+            </if>
+            <if test="id != null">
+                AND c.ID = #{id}
+            </if>
+        </where>
+    </select>
+
+    <select id="findByDynamicCost" resultType="com.construction.dao.model.ConstructionCost">
+        SELECT *
+        FROM CONSTRUCTION_COSTS c
+        WHERE c.ID = #{id}
+    </select>
+
+    <update id="updateCost" parameterType="com.construction.dao.model.ConstructionCost">
+        UPDATE CONSTRUCTION_COSTS
+        <set>
+            <if test="costDate != null">
+                COST_DATE = #{costDate, jdbcType=DATE},
+            </if>
+            <if test="costType != null">
+                COST_TYPE = #{costType, jdbcType=VARCHAR},
+            </if>
+            <if test="amount != null">
+                AMOUNT = #{amount, jdbcType=NUMERIC},
+            </if>
+            <if test="description != null">
+                DESCRIPTION = #{description, jdbcType=VARCHAR},
+            </if>
+            <if test="status != null">
+                STATUS = #{status, jdbcType=VARCHAR},
+            </if>
+            <if test="updatedBy != null">
+                UPDATED_BY = #{updatedBy},
+            </if>
+            UPDATED_AT = CURRENT_TIMESTAMP
+        </set>
+        WHERE ID = #{id}
+    </update>
+
+</mapper>

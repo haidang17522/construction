@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.construction.dao.mapper.ImageMapper">
+
+    <resultMap id="ImageResultMap" type="com.construction.dao.model.Image">
+        <id property="id" column="ID"/>
+        <result property="groupId" column="GROUP_ID"/>
+        <result property="publicId" column="PUBLIC_ID"/>
+        <result property="secureUrl" column="SECURE_URL"/>
+        <result property="url" column="URL"/>
+        <result property="format" column="FORMAT"/>
+        <result property="resourceType" column="RESOURCE_TYPE"/>
+        <result property="folder" column="FOLDER"/>
+        <result property="status" column="STATUS"/>
+        <result property="createdAt" column="CREATED_AT"/>
+        <result property="createdBy" column="CREATED_BY"/>
+        <result property="updatedAt" column="UPDATED_AT"/>
+        <result property="updatedBy" column="UPDATED_BY"/>
+    </resultMap>
+
+    <insert id="insertImage" parameterType="com.construction.dao.model.Image">
+        <selectKey keyProperty="id" resultType="long" order="BEFORE">
+            SELECT nextval('IMAGES_SEQ')
+        </selectKey>
+        INSERT INTO IMAGES
+            (ID, GROUP_ID, PUBLIC_ID, SECURE_URL, URL, FORMAT, RESOURCE_TYPE, FOLDER,
+             STATUS, CREATED_AT, CREATED_BY)
+        VALUES (#{id}, #{groupId}, #{publicId}, #{secureUrl}, #{url}, #{format},
+                #{resourceType}, #{folder}, #{status}, CURRENT_TIMESTAMP, #{createdBy})
+    </insert>
+
+    <select id="findDynamicImages" parameterType="java.util.HashMap"
+            resultMap="ImageResultMap">
+        SELECT *
+        FROM IMAGES i
+        <where>
+            <if test="status != null">
+                AND i.STATUS = #{status}
+            </if>
+            <if test="groupId != null">
+                AND i.GROUP_ID = #{groupId}
+            </if>
+            <if test="id != null">
+                AND i.ID = #{id}
+            </if>
+            <if test="publicId != null and publicId != ''">
+                AND i.PUBLIC_ID = #{publicId}
+            </if>
+        </where>
+    </select>
+
+    <select id="findByDynamicImage" resultMap="ImageResultMap">
+        SELECT *
+        FROM IMAGES i
+        WHERE i.ID = #{id}
+    </select>
+
+    <select id="countDynamicImages" parameterType="java.util.HashMap" resultType="Long">
+        SELECT count(*)
+        FROM IMAGES i
+        <where>
+            <if test="status != null">
+                AND i.STATUS = #{status}
+            </if>
+            <if test="groupId != null">
+                AND i.GROUP_ID = #{groupId}
+            </if>
+            <if test="id != null">
+                AND i.ID = #{id}
+            </if>
+        </where>
+    </select>
+
+    <update id="updateImage" parameterType="com.construction.dao.model.Image">
+        UPDATE IMAGES
+        <set>
+            <if test="groupId != null">
+                GROUP_ID = #{groupId},
+            </if>
+            <if test="publicId != null and publicId != ''">
+                PUBLIC_ID = #{publicId},
+            </if>
+            <if test="secureUrl != null and secureUrl != ''">
+                SECURE_URL = #{secureUrl},
+            </if>
+            <if test="url != null">
+                URL = #{url},
+            </if>
+            <if test="format != null">
+                FORMAT = #{format},
+            </if>
+            <if test="resourceType != null">
+                RESOURCE_TYPE = #{resourceType},
+            </if>
+            <if test="folder != null">
+                FOLDER = #{folder},
+            </if>
+            <if test="status != null">
+                STATUS = #{status},
+            </if>
+            <if test="updatedBy != null">
+                UPDATED_BY = #{updatedBy},
+            </if>
+            UPDATED_AT = CURRENT_TIMESTAMP
+        </set>
+        WHERE ID = #{id}
+    </update>
+
+    <delete id="deleteImage">
+        DELETE FROM IMAGES WHERE ID = #{id}
+    </delete>
+
+</mapper>
