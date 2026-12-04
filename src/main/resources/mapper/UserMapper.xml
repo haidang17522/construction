@@ -26,7 +26,7 @@
         <collection property="roles"
                     ofType="com.construction.dao.model.Role"
                     column="ID"
-                    select="com.construction.dao.mapperRoleMapper.findByUserId"
+                    select="com.construction.dao.mapper.RoleMapper.findByUserId"
                     fetchType="lazy"/>
     </resultMap>
 
@@ -51,14 +51,9 @@
         <collection property="roles"
                     ofType="com.construction.dao.model.Role"
                     column="ID"
-                    select="com.construction.dao.mapperRoleMapper.findByUserId"
+                    select="com.construction.dao.mapper.RoleMapper.findByUserId"
                     fetchType="lazy"/>
 
-        <collection property="providers"
-                    ofType="com.construction.dao.model.OauthProvider"
-                    column="ID"
-                    select="com.construction.dao.mapperOauthProviderMapper.findByUserId"
-                    fetchType="lazy"/>
     </resultMap>
 
     <resultMap id="UserLoginResultMap" type="com.construction.dao.model.User" extends="UserManagementResultMap">

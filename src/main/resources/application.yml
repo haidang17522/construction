@@ -1,3 +1,12 @@
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    context-path: ${SERVER_CONTEXT_PATH:/construction}
+  forward-headers-strategy: framework
+  tomcat:
+    threads:
+      max: ${SERVER_TOMCAT_THREADS_MAX:1000}
+      min-spare: ${SERVER_TOMCAT_THREADS_MIN_SPARE:300}
 app:
   security:
     enabled: true
@@ -17,8 +26,6 @@ app:
       keys:
         private-key: ${SIGNATURE_PRIVATE_KEY:}
         public-key: ${SIGNATURE_PUBLIC_KEY:}
-  consent:
-    service-qualifier: ${CONSENT_SERVICE_QUALIFIER:userConsentService}
   cors:
     mappings:
       - path: "/**"
@@ -78,12 +85,9 @@ spring:
       - "/api/v1/public/**"
       - "/login/oauth2/code/**"
       - "/login/**"
-      - "/consent/login/**"
       - "/api/v1/auth/encrypt-password"
-      - "/api/v1/external/website-consents/**"
 
     whitelistApiKey:
-      - "/consent/login/**"
       - "/login/**"
       - "/login/oauth2/code/**"
       - "/swagger-ui/**"
@@ -98,7 +102,6 @@ spring:
       - "/api/v1/error"
       - "/api/v1/public/**"
       - "/api/v1/auth/encrypt-password"
-      - "/api/v1/external/website-consents/**"
   datasource:
     jdbc-url: ${DB_URL:jdbc:postgresql://ep-lucky-field-bbx25nig-pooler.c-15.us-east-1.aws.neon.tech/neondb?currentSchema=public}
     driver-class-name: ${DB_DRIVER_CLASS_NAME:org.postgresql.Driver}
